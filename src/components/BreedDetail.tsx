@@ -7,7 +7,7 @@ import { categoryColors, endangeredColors, readableOn } from '@/lib/categoryIcon
 import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from 'sonner';
 import { useSettings } from '@/contexts/AppSettings';
-import { getBreedMetadata, getBreedSource } from '@/data/breedMetadata';
+import { getBreedMetadata, getBreedSource, hasProfileText } from '@/data/breedMetadata';
 import { breedImageOverrides } from '@/data/breedImageOverrides';
 import { BreedImage, BREED_IMAGE_FALLBACK } from '@/components/common/BreedImage';
 import { categoryLabel, levelLabel, provinceLabel } from '@/lib/displayLabels';
@@ -179,7 +179,7 @@ const BreedDetail: React.FC<BreedDetailProps> = ({
 
         <div>
           <h4 className="text-sm font-semibold text-foreground border-l-2 border-primary pl-2 mb-1.5">{t('detail.appearance')}</h4>
-          <p className="text-sm text-muted-foreground leading-relaxed text-pretty">{breed.appearance}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed text-pretty">{hasProfileText(breed) ? breed.appearance : t('enc.dataPending')}</p>
         </div>
 
         <div>
@@ -210,12 +210,12 @@ const BreedDetail: React.FC<BreedDetailProps> = ({
               {t('detail.radarPending')}
             </div>
           )}
-          <p className="text-sm text-muted-foreground leading-relaxed text-pretty mt-1">{breed.performance}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed text-pretty mt-1">{hasProfileText(breed) ? breed.performance : t('enc.dataPending')}</p>
         </div>
 
         <div>
           <h4 className="text-sm font-semibold text-foreground border-l-2 border-primary pl-2 mb-1.5">{t('detail.story')}</h4>
-          <p className="text-sm text-muted-foreground leading-relaxed text-pretty">{breed.story}</p>
+          <p className="text-sm text-muted-foreground leading-relaxed text-pretty">{hasProfileText(breed) ? breed.story : t('enc.dataPending')}</p>
         </div>
 
         <section aria-labelledby={provenanceId} className="rounded-lg border border-border/70 bg-muted/30 p-3">

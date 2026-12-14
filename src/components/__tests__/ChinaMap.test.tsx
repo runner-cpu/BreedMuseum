@@ -82,6 +82,16 @@ describe('ChinaMap accessibility', () => {
     expect(海南).not.toHaveAttribute('tabindex');
   });
 
+  it('keeps the category legend in sync with marker colours and hides it for empty results', () => {
+    const rows = [breed, { ...nearby, category: '牛' as const }, { ...breed, id: 'more-chickens' }];
+    const { rerender } = render(<ChinaMap {...defaultProps} breeds={rows} />);
+    expect(screen.getByRole('group', { name: '畜种类别图例' })).toHaveTextContent(/^鸡$/);
+    rerender(<ChinaMap {...defaultProps} breeds={rows} lensCategory="牛" />);
+    expect(screen.getByRole('group', { name: '畜种类别图例' })).toHaveTextContent(/^牛$/);
+    rerender(<ChinaMap {...defaultProps} breeds={rows} lensCategory="鸭" />);
+    expect(screen.queryByRole('group', { name: '省份品种数量图例' })).not.toBeInTheDocument();
+  });
+
   it('exposes one marker per production site, keyboard-operable', () => {
     const onClusterClick = vi.fn();
     render(<ChinaMap {...defaultProps} breeds={[breed]} onClusterClick={onClusterClick} />);

@@ -1,290 +1,110 @@
-import { ArrowRight, Search } from 'lucide-react';
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from 'motion/react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import ScrollFloat from '@/components/effects/ScrollFloat';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, ArrowUpRight, Map as MapIcon, Search } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSettings } from '@/contexts/AppSettings';
-import { mapViewBox, provincePaths } from '@/data/chinaMap';
+import { mapViewBox, provincePaths, simpleProvinceName } from '@/data/chinaMap';
+import { COLLECTION_SUMMARY } from '@/data/collectionSummary';
+import { HOME_PROVINCE_COUNTS } from '@/data/homeHighlights';
+import { fill, provinceLabel } from '@/lib/displayLabels';
 
-// 序厅暗场沿用参考站的午夜藏蓝，聚光层与参考站一致：按省份下标轮换十色版图。
-/*
- * 底层轮廓不能太淡：指针未进入英雄区时没有任何聚光，若填充只有 7% 不透明度，
- * 首屏看起来就是一块空黑。这里沿用参考站的蓝灰白描边 + 7% 填充，
- * 让中国轮廓在星空上静态可读，聚光再负责把经过的区域点亮。
- */
-const HERO_BASE_FILL = 'rgba(150, 175, 220, 0.07)';
-const HERO_BASE_STROKE = 'rgba(150, 175, 220, 0.5)';
+// 沿用序厅的十色版图。按省名分配颜色，避免数据顺序变化时相邻省份撞色。
+const [gold, orange, clay, rose, violet, blue, teal, green, olive, ochre] = [
+  '#D4A853', '#E08A4A', '#C97B63', '#A85C7A', '#6B5B95',
+  '#4A7A9A', '#3A8A7A', '#5A9A5A', '#8AA050', '#B09040',
+];
+const regionColors: Record<string, string> = {
+  北京: gold, 天津: orange, 河北: clay, 山西: rose, 内蒙古: violet, 辽宁: blue, 吉林: teal, 黑龙江: green,
+  上海: olive, 江苏: ochre, 浙江: gold, 安徽: orange, 福建: clay, 江西: rose, 山东: violet, 河南: blue,
+  湖北: teal, 湖南: green, 广东: olive, 广西: ochre, 海南: gold, 重庆: orange, 四川: clay, 贵州: rose,
+  云南: violet, 西藏: blue, 陕西: olive, 甘肃: green, 青海: teal, 宁夏: ochre, 新疆: gold,
+};
+const regions = Object.entries(provincePaths).map(([full, path]) => {
+  const name = simpleProvinceName(full);
+  return { name, path, count: HOME_PROVINCE_COUNTS[name] || 0 };
+});
+const provinceLink = (name: string) => `/encyclopedia?province=${encodeURIComponent(name)}`;
 
-/**
- * 聚光层用参考站的十色版图，而不是通体一色：
- * 原站 `AT` 组件正是按省份下标轮换这十种颜色（金 / 赭 / 砖红 / 紫 / 蓝 / 青 / 绿），
- * 既保留了“版图”的识别度，也让首页在纯黑星空里有一块彩色视觉重心。
- */
-const HERO_REVEAL_FILLS = [
-  '#D4A853',
-  '#E08A4A',
-  '#C97B63',
-  '#A85C7A',
-  '#6B5B95',
-  '#4A7A9A',
-  '#3A8A7A',
-  '#5A9A5A',
-  '#8AA050',
-  '#B09040',
-] as const;
-const HERO_REVEAL_STROKE = 'rgba(255, 255, 255, 0.55)';
-
-interface SpotlightHeroProps {
-  titleTop: string;
-  titleBottom: string;
-  descLeft: string;
-  descRight: string;
-  badge: string;
-  cta: string;
-  searchPh: string;
-  searchBtn: string;
-  onExplore: () => void;
-  onSearch: (q: string) => void;
+/** 键盘和触屏访客也能从下拉框找到面积较小的省份。 */
+function ProvinceIndex() {
+  const { language, t } = useSettings();
+  const [selected, setSelected] = useState('云南');
+  const [hover, setHover] = useState('');
+  const active = hover || selected;
+  const spotlight = useRef<SVGCircleElement>(null);
+  const navigate = useNavigate();
+  const label = (name: string) => `${provinceLabel(name, language)} · ${HOME_PROVINCE_COUNTS[name]} ${t('home.categoryUnit')}`;
+  return (
+    <figure className="foyer-atlas">
+      <figcaption>
+        <span>{t('home.distribution')}</span>
+        <span className="foyer-region-count">
+          <i style={{ background: regionColors[active] }} />{label(active)}
+        </span>
+      </figcaption>
+      <svg viewBox={`-10 -10 ${mapViewBox.width + 20} ${mapViewBox.height + 20}`} role="group" aria-label={t('home.distribution')}
+        onPointerMove={event => {
+          if (event.pointerType !== 'mouse' || !spotlight.current) return;
+          const matrix = event.currentTarget.getScreenCTM();
+          if (!matrix) return;
+          const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+          spotlight.current.setAttribute('transform', `translate(${point.x} ${point.y})`);
+        }}>
+        <defs>
+          <radialGradient id="foyer-light">
+            <stop offset="0" stopColor="white" />
+            <stop offset="1" stopColor="white" stopOpacity="0" />
+          </radialGradient>
+          <mask id="foyer-spotlight" maskUnits="userSpaceOnUse" x="0" y="0" width={mapViewBox.width} height={mapViewBox.height}>
+            <circle ref={spotlight} r="235" fill="url(#foyer-light)" />
+          </mask>
+        </defs>
+        <g id="foyer-provinces" onPointerLeave={() => setHover('')}>
+          {regions.map(({ name, path, count }) => count ? (
+            <path key={name} d={path} fill={regionColors[name]} className={active === name ? 'is-current' : ''}
+              aria-label={label(name)} role="link" tabIndex={-1}
+              onPointerEnter={event => { if (event.pointerType === 'mouse') setHover(name); }}
+              onClick={() => navigate(provinceLink(name))}
+              onKeyDown={event => { if (event.key === 'Enter') navigate(provinceLink(name)); }} />
+          ) : <path key={name} d={path} className="is-empty" fill="var(--stage-soft)" aria-hidden="true" onPointerEnter={() => setHover('')} />)}
+        </g>
+        <use href="#foyer-provinces" aria-hidden="true" pointerEvents="none" className="foyer-light" mask="url(#foyer-spotlight)" />
+      </svg>
+      <div className="foyer-province">
+        <select aria-label={t('home.chooseRegion')} value={active} onFocus={() => setHover('')} onChange={event => { setHover(''); setSelected(event.target.value); }}>
+          {regions.filter(region => region.count).map(({ name }) => <option key={name} value={name}>{label(name)}</option>)}
+        </select>
+        <Link to={provinceLink(active)}>{t('home.browseRegion')} <ArrowUpRight size={15} aria-hidden="true" /></Link>
+      </div>
+    </figure>
+  );
 }
 
-/**
- * 光标聚光地图英雄区：
- * 底层为中国地图淡色轮廓，上层为金色版图，
- * 通过跟随光标的径向聚光遮罩局部揭示。
- *
- * 触屏 / `prefers-reduced-motion` 下遮罩整体展开（见 light-map-page.css），
- * 不依赖指针移动也能读到完整版图。
- */
-const SpotlightHero = ({
-  titleTop,
-  titleBottom,
-  descLeft,
-  descRight,
-  badge,
-  cta,
-  searchPh,
-  searchBtn,
-  onExplore,
-  onSearch,
-}: SpotlightHeroProps) => {
-  const { t } = useSettings();
-  const reduceMotion = useReducedMotion();
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const springX = useSpring(pointerX, { stiffness: 130, damping: 24, mass: 0.35 });
-  const springY = useSpring(pointerY, { stiffness: 130, damping: 24, mass: 0.35 });
-  const [q, setQ] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLElement | null>(null);
-  useLayoutEffect(() => {
-    scrollContainerRef.current = ref.current?.closest('main') ?? null;
-  }, []);
-  const { scrollYProgress } = useScroll({ target: ref, container: scrollContainerRef, offset: ['start start', 'end start'] });
-  const mapScale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
-  const mapY = useTransform(scrollYProgress, [0, 1], [0, -46]);
-  const mapOpacity = useTransform(scrollYProgress, [0, 1], [1, 0.68]);
-  const titleY = useTransform(scrollYProgress, [0, 1], [0, -34]);
-  const titleOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.18]);
-  const spotlightX = useTransform(springX, (value) => value === 0 ? '50%' : `${value}px`);
-  const spotlightY = useTransform(springY, (value) => value === 0 ? '50%' : `${value}px`);
-
-  const onMove = useCallback((e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el || reduceMotion || e.pointerType !== 'mouse') return;
-    const r = el.getBoundingClientRect();
-    pointerX.set(e.clientX - r.left);
-    pointerY.set(e.clientY - r.top);
-  }, [reduceMotion]);
-
-  const onLeave = useCallback(() => {
-    if (reduceMotion || !ref.current) return;
-    pointerX.set(ref.current.clientWidth * 0.5);
-    pointerY.set(ref.current.clientHeight * 0.5);
-  }, [reduceMotion]);
-
+export default function SpotlightHero() {
+  const { t, language } = useSettings();
+  const navigate = useNavigate();
   return (
-    <section
-      ref={ref}
-      onPointerMove={onMove}
-      onPointerLeave={onLeave}
-      className="spotlight-hero relative h-[calc(100dvh-7rem)] min-h-[600px] w-full overflow-hidden"
-    >
-      {/*
-       * 首屏不再自铺一层实色底：首页的 Galaxy 是 `fixed inset-0`，
-       * 英雄区一旦有背景色，星空就被整块盖住（这正是「首页地图背景没有星空」的原因）。
-       * 这里只留两层低透明度极光 + 网格，让星点从版图缝隙里透出来。
-       */}
-      <div aria-hidden="true" className="absolute inset-0" style={{ background: 'radial-gradient(circle at 72% 28%,rgba(90,70,160,.14),transparent 46%),radial-gradient(circle at 20% 78%,rgba(40,120,140,.1),transparent 42%),linear-gradient(180deg,rgba(10,10,26,.35),rgba(10,10,26,.18) 55%,rgba(10,10,26,.55))' }} />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25 [background-image:radial-gradient(circle,rgb(var(--stage-fg-rgb)/.28)_0_1px,transparent_1.5px)] [background-size:84px_84px]" />
-
-      {/* 基础图：中国地图淡色轮廓（完整显示，含海南等省份） */}
-      <motion.div
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ scale: reduceMotion ? 1 : mapScale, y: reduceMotion ? 0 : mapY, opacity: reduceMotion ? 1 : mapOpacity }}
-      >
-        <svg
-          viewBox={`0 0 ${mapViewBox.width} ${mapViewBox.height}`}
-          className="w-full h-full opacity-70"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          {Object.values(provincePaths).map((d, i) => (
-            <path key={i} d={d} fill={HERO_BASE_FILL} stroke={HERO_BASE_STROKE} strokeWidth="0.7" />
-          ))}
-        </svg>
-      </motion.div>
-
-      {/* 聚光图：彩色版图，随光标揭示 */}
-      <motion.div
-        aria-hidden="true"
-        className="spotlight-reveal absolute inset-0 flex items-center justify-center"
-        style={{ '--mx': spotlightX, '--my': spotlightY, scale: reduceMotion ? 1 : mapScale, y: reduceMotion ? 0 : mapY } as React.CSSProperties}
-      >
-        <svg
-          viewBox={`0 0 ${mapViewBox.width} ${mapViewBox.height}`}
-          className="w-full h-full"
-          preserveAspectRatio="xMidYMid meet"
-        >
-          {Object.values(provincePaths).map((d, i) => (
-            <path
-              key={i}
-              d={d}
-              fill={HERO_REVEAL_FILLS[i % HERO_REVEAL_FILLS.length]}
-              stroke={HERO_REVEAL_STROKE}
-              strokeWidth="0.5"
-              opacity="0.92"
-            />
-          ))}
-        </svg>
-      </motion.div>
-
-      {/* 中央标题与入口 */}
-      <motion.div
-        className="spotlight-hero-copy absolute inset-0 flex flex-col items-center justify-center px-6 text-center"
-        style={{ y: reduceMotion ? 0 : titleY, opacity: reduceMotion ? 1 : titleOpacity }}
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-white/80 mb-6"
-        >
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D8B26A]" />
-          {badge}
-        </motion.div>
-
-        <motion.h1
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          aria-label={`${titleTop}${titleBottom}`}
-          className="font-serif font-bold text-balance leading-tight"
-          style={{ color: '#f5f4ee', textShadow: '0 2px 24px rgba(0,0,0,.65)' }}
-        >
-          <ScrollFloat
-            as="span"
-            decorative
-            once
-            containerClassName="block whitespace-nowrap text-[clamp(1.55rem,7.2vw,3.75rem)]"
-            stagger={0.035}
-            animationDuration={0.75}
-          >
-            {titleTop}
-          </ScrollFloat>
-          <ScrollFloat
-            as="span"
-            decorative
-            once
-            containerClassName="block whitespace-nowrap text-[clamp(1.55rem,7.2vw,3.75rem)]"
-            textClassName="hero-title-gold"
-            stagger={0.035}
-            animationDuration={0.75}
-          >
-            {titleBottom}
-          </ScrollFloat>
-        </motion.h1>
-
-        <motion.form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSearch(q);
-          }}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="mt-8 w-full max-w-md flex items-center gap-2 rounded-full px-3 py-1.5 backdrop-blur"
-          style={{ background: 'rgba(255,255,255,.1)', border: '1px solid rgba(255,255,255,.2)' }}
-        >
-          <Search className="w-4 h-4 shrink-0 text-white/60" />
-          <input
-            type="search"
-            aria-label={t('hero.searchAria')}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder={searchPh}
-            className="h-11 flex-1 min-w-0 bg-transparent text-sm outline-none px-1"
-            style={{ color: '#f5f4ee' }}
-          />
-          <Button
-            type="submit"
-            size="sm"
-            className="min-h-11 bg-[#D8B26A] text-[#14251d] hover:bg-[#E6C486] rounded-full shrink-0"
-          >
-            {searchBtn}
-          </Button>
-        </motion.form>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="mt-6"
-        >
-          <Button
-            size="lg"
-            onClick={onExplore}
-            className="bg-[#D8B26A] text-[#14251d] hover:bg-[#E6C486] font-medium px-7"
-          >
-            {cta}
-            <ArrowRight className="w-4 h-4 ml-1.5" />
-          </Button>
-        </motion.div>
-      </motion.div>
-
-      {/* 底部左侧描述 */}
-      <div className="absolute bottom-6 left-6 z-20 max-w-xs md:bottom-10 md:left-10">
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="text-xs leading-relaxed text-pretty md:text-sm"
-          style={{ color: 'rgba(245,244,238,.72)' }}
-        >
-          {descLeft}
-        </motion.p>
+    <section className="foyer-hero" aria-labelledby="foyer-title">
+      <div className="foyer-intro">
+        <p className="foyer-kicker">{t('home.heroBadge')}</p>
+        <h1 id="foyer-title" lang={language} className="font-serif"><span>{t('home.heroTitleTop')}</span><span>{t('home.heroTitleBottom')}</span></h1>
+        <p className="foyer-description">{fill(t('home.statsSummary'), {
+          total: COLLECTION_SUMMARY.total.toLocaleString('zh-CN'), visible: String(COLLECTION_SUMMARY.visibleTotal),
+        })}</p>
+        <form role="search" aria-label={t('hero.searchAria')} onSubmit={event => {
+          event.preventDefault();
+          const value = String(new FormData(event.currentTarget).get('q') || '').trim();
+          navigate(`/encyclopedia?scope=all${value ? `&search=${encodeURIComponent(value)}` : ''}`);
+        }}>
+          <Search size={19} aria-hidden="true" />
+          <input type="search" name="q" aria-label={t('hero.searchAria')} placeholder={t('home.heroSearchPh')} />
+          <button type="submit">{t('home.searchCta')}</button>
+        </form>
+        <div className="foyer-shortcuts">
+          <button type="button" onClick={() => navigate('/explore')}><MapIcon size={18} aria-hidden="true" />{t('home.startExplore')}<ArrowRight size={16} aria-hidden="true" /></button>
+          <Link to="/encyclopedia?scope=all&protected=1">{t('detail.protectionNational')}<ArrowUpRight size={16} aria-hidden="true" /></Link>
+        </div>
       </div>
-
-      {/* 底部右侧描述 */}
-      <div className="absolute bottom-6 right-6 z-20 hidden max-w-xs text-right md:bottom-10 md:right-10 md:block">
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7 }}
-          className="text-xs leading-relaxed text-pretty md:text-sm"
-          style={{ color: 'rgba(245,244,238,.72)' }}
-        >
-          {descRight}
-        </motion.p>
-      </div>
+      <ProvinceIndex />
     </section>
   );
-};
-
-export default SpotlightHero;
+}

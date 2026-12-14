@@ -39,8 +39,8 @@ export interface ChoroplethLegendItem {
   color: string;
   /** Inclusive lower bound represented by this swatch. */
   from: number;
-  /** Inclusive upper bound. `null` means the highest open-ended bucket. */
-  to: number | null;
+  /** Inclusive upper bound, capped at the maximum in this view. */
+  to: number;
 }
 
 export interface ProvinceChoroplethScale {
@@ -54,7 +54,7 @@ export interface ProvinceChoroplethScale {
   readonly binFor: (count: number) => number;
   /** Pick the swatch for a count. Zero values use the lightest swatch. */
   readonly colorFor: (count: number) => string;
-  /** Ready-to-render legend rows, including their numeric ranges. */
+  /** Used bins only. Their inclusive ranges describe positive record counts. */
   readonly legend: readonly ChoroplethLegendItem[];
   /** Values copied into a plain map for consumers that need province lookup. */
   readonly values: Readonly<Record<string, number>>;
@@ -105,8 +105,7 @@ export function buildProvinceChoropleth(input: ProvinceValues = {}): ProvinceCho
     const normalized = finiteCount(count);
     if (normalized === 0 || positive.length === 0) return 0;
     if (positive.length === 1) return 4;
-    // Strict comparison keeps exact quantile boundaries deterministic and
-    // means every bucket's lower edge belongs to that bucket.
+    // An exact threshold belongs to the lower bin.
     let bin = 0;
     for (const threshold of thresholds) {
       if (normalized > threshold) bin += 1;
@@ -115,12 +114,15 @@ export function buildProvinceChoropleth(input: ProvinceValues = {}): ProvinceCho
   };
 
   const colorFor = (count: number): string => colors[binFor(count)];
-  const legend = colors.map((color, bin) => ({
-    bin,
-    color,
-    from: bin === 0 ? 0 : thresholds[bin - 1],
-    to: bin === 4 ? null : thresholds[bin],
-  }));
+  // Counts are integers. Rounding both sides of a quantile would assign the
+  // same count to two swatches. Keep only colours present on this map.
+  const usedBins = new Set(positive.map(binFor));
+  const legend = colors.flatMap((color, bin) => {
+    if (!usedBins.has(bin)) return [];
+    const from = bin === 0 ? 1 : Math.floor(thresholds[bin - 1]) + 1;
+    const to = bin === 4 ? max : Math.floor(thresholds[bin]);
+    return [{ bin, color, from: positive.length === 1 ? max : from, to }];
+  });
 
   return {
     thresholds,

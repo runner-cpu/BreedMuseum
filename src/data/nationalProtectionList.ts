@@ -1,7 +1,7 @@
 /**
  * The 271 livestock and poultry names published in Ministry of Agriculture
  * and Rural Affairs Announcement No. 940 (2025-10-27), in source order.
- * Bee and silkworm names are intentionally out of scope for this dataset.
+ * Bees are indexed separately below. The collection does not include silkworms.
  */
 export const NATIONAL_PROTECTED_BREED_NAMES = [
   "八眉猪",
@@ -277,5 +277,10 @@ export const NATIONAL_PROTECTED_BREED_NAMES = [
   "敖鲁古雅驯鹿",
 ] as const;
 
-export const EXCLUDED_BEE_COUNT = 12;
+/** 第 940 号公告附件第 6 页，第十八项「蜂」。按原件顺序，2026-12-13 核对。 */
+export const NATIONAL_PROTECTED_BEE_NAMES = [
+  '北方中蜂', '华南中蜂', '华中中蜂', '云贵高原中蜂', '长白山中蜂', '海南中蜂',
+  '滇南中蜂', '阿坝中蜂', '西藏中蜂', '巴塘中蜂', '东北黑蜂', '新疆黑蜂',
+] as const;
+
 export const EXCLUDED_SILKWORM_COUNT = 15;

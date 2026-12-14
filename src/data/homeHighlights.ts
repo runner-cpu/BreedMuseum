@@ -2,8 +2,8 @@
  * 首页首屏需要的馆藏摘要。
  *
  * 首页是入口路由：如果直接 import `visibleBreeds`（约 660 kB），
- * 首屏静态图会超出包体预算。这里只保留「14 个类别的条目数」与
- * 「8 条精选记录」两批小数据，合计约 2 KB；`homeHighlights.test.ts`
+ * 首屏静态图会超出包体预算。这里只保留类别和省份计数与
+ * 「8 条精选记录」这些小数据；`homeHighlights.test.ts`
  * 逐项与运行时数据比对，避免手写常量悄悄漂移。
  */
 export interface HomeFeaturedBreed {
@@ -104,3 +104,16 @@ export const HOME_FEATURED: readonly HomeFeaturedBreed[] = [
 ];
 
 export const HOME_CATEGORY_TOTAL = HOME_CATEGORY_COUNTS.reduce((sum, item) => sum + item.count, 0);
+
+/** 省域图使用有图展品，类别索引使用全部馆藏。两种口径均由测试校验。 */
+export const HOME_PROVINCE_COUNTS: Readonly<Record<string, number>> = {
+  黑龙江: 6, 吉林: 7, 辽宁: 7, 内蒙古: 23, 北京: 3, 河北: 16, 山西: 13, 陕西: 21,
+  甘肃: 20, 青海: 20, 宁夏: 7, 新疆: 32, 西藏: 22, 四川: 41, 重庆: 7,
+  贵州: 34, 云南: 53, 山东: 26, 江苏: 23, 安徽: 27, 浙江: 27, 江西: 36, 福建: 28,
+  上海: 6, 河南: 19, 湖北: 29, 湖南: 25, 广东: 38, 广西: 27, 海南: 24,
+};
+
+export const HOME_ALL_CATEGORY_COUNTS: Readonly<Record<string, number>> = {
+  鸡: 265, 羊: 206, 牛: 201, 猪: 176, 鸭: 70, 马: 53, 兔: 40, 鹅: 40,
+  蜂: 30, 驴: 24, 鸽: 21, 特种畜禽: 19, 鹿: 17, 骆驼: 13, 其他: 11,
+};

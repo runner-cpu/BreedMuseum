@@ -3,6 +3,12 @@ import { buildImageIndexRows, formatImageIndexCsv, summarizeBreeds, replaceGener
 test('summary uses only supplied records', () => {
   expect(summarizeBreeds([{id:'a', name:'A', category:'牛', province:'云南', endangered:'普通', image:'x'}, {id:'b', name:'B', category:'牛', province:'四川', endangered:'易危', image:'x'}])).toMatchObject({total:2, uniqueIds:2, categoryCounts:{牛:2}, provinceCount:2, nationalProtectionCount:0});
 });
+test('summary separates protected bee and livestock matches', () => {
+  const records = [{ category: '蜂' }, { category: '牛' }, { category: '猪' }];
+  expect(summarizeBreeds(records, () => ({ protectionStatus: 'national-list' }))).toMatchObject({
+    nationalProtectionCount: 3, protectedBeeCount: 1, protectedLivestockCount: 2,
+  });
+});
 test('replaces only one named generated block and rejects ambiguity', () => {
   expect(replaceGeneratedSection('before\n<!-- data-summary:start -->\nold\n<!-- data-summary:end -->\nafter', 'data-summary', 'new')).toBe('before\n<!-- data-summary:start -->\nnew\n<!-- data-summary:end -->\nafter');
   expect(replaceGeneratedSection('before\r\n<!-- data-summary:start -->\r\nold\r\n<!-- data-summary:end -->\r\nafter', 'data-summary', 'line 1\nline 2')).toBe('before\r\n<!-- data-summary:start -->\r\nline 1\r\nline 2\r\n<!-- data-summary:end -->\r\nafter');

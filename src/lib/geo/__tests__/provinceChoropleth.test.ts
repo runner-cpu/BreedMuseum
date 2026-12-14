@@ -47,9 +47,18 @@ describe('province choropleth', () => {
     const scale = buildProvinceChoropleth({ 西藏: 12 });
     expect(scale.binFor(12)).toBe(4);
     expect(colorForProvinceCount({ 西藏: 12 }, 12, true)).toBe(CHOROPLETH_DARK_COLORS[4]);
-    expect(scale.legend).toHaveLength(5);
-    expect(scale.legend[0].from).toBe(0);
-    expect(scale.legend[4].to).toBeNull();
+    expect(scale.legend).toEqual([{ bin: 4, from: 12, to: 12, color: CHOROPLETH_LIGHT_COLORS[4] }]);
+  });
+
+  it('labels each observed count once, including tied and fractional quantiles', () => {
+    for (const counts of [[1, 2, 3, 4, 5], [1, 1, 1, 2, 3, 9, 10], [7, 7], [12], []]) {
+      const scale = buildProvinceChoropleth(Object.fromEntries(counts.map((n, i) => [String(i), n])));
+      for (const value of counts) {
+        const matches = scale.legend.filter(({ from, to }) => from <= value && value <= to);
+        expect(matches.map(item => item.bin)).toEqual([scale.binFor(value)]);
+      }
+      expect(scale.legend.map(item => item.bin)).toEqual([...new Set(counts.map(scale.binFor))]);
+    }
   });
 });
 

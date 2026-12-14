@@ -18,9 +18,10 @@ export const breedSources = {
     title: '中华人民共和国农业农村部公告第940号',
     publisher: '中华人民共和国农业农村部',
     url: 'https://www.moa.gov.cn/govpublic/nybzzj1/202510/t20251029_6478525.htm',
+    pdfUrl: 'https://www.moa.gov.cn/govpublic/nybzzj1/202510/P020251029501084845543.pdf',
     publishedAt: '2025-10-27',
-    verifiedAt: '2026-09-27',
-    scope: '国家级畜禽遗传资源保护品种名录名称与分类',
+    verifiedAt: '2026-12-13',
+    scope: '国家级保护名录中的 271 个畜禽名称和 12 个蜂品种名称（附件第 6 页第十八项）。本馆未收录蚕。',
   },
   'nahs-catalog-2024': {
     id: 'nahs-catalog-2024',

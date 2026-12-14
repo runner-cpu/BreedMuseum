@@ -40,7 +40,7 @@ const projectMap = (longitude: number, latitude: number): [number, number] => {
  * 0.22（≈240 km）会把同一地级市周边所有产区压成一个点：667 条记录只剩 154 个点，
  * 观众第一眼会以为「数据很少」。0.14（≈150 km）仍属于「同一产区」的量级，
  * 但能拆出 202 个点，既保留聚合语义，也让分布密度真实可见；
- * 全量口径同时从 161 变为 217。
+ * 全馆按省会等参考点聚合的结果不用于访客地图。
  */
 export const SITE_CLUSTER_RADIUS = 0.14;
 

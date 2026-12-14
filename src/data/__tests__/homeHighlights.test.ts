@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { HOME_CATEGORY_COUNTS, HOME_FEATURED } from '@/data/homeHighlights';
+import { breeds } from '@/data/breeds';
+import { provincePaths, simpleProvinceName } from '@/data/chinaMap';
+import { HOME_CATEGORY_COUNTS, HOME_FEATURED, HOME_PROVINCE_COUNTS, HOME_ALL_CATEGORY_COUNTS } from '@/data/homeHighlights';
 import { visibleBreeds, visibleCategories } from '@/data/visibleBreeds';
 
 /**
@@ -42,4 +44,15 @@ it('featured records exist, carry real images and cover several categories', () 
   expect(ids.size).toBe(HOME_FEATURED.length);
   expect(categories.size).toBeGreaterThanOrEqual(5);
   expect(provinces.size).toBeGreaterThanOrEqual(6);
+});
+
+it('matches every map region and category to the scope opened by its link', () => {
+  const regions = Object.keys(provincePaths).map(simpleProvinceName);
+  const count = (values: string[]) => values.reduce<Record<string, number>>((result, value) => {
+    result[value] = (result[value] || 0) + 1;
+    return result;
+  }, {});
+  expect(HOME_PROVINCE_COUNTS).toEqual(count(visibleBreeds.map(b => b.province)));
+  expect(regions).toEqual(expect.arrayContaining(Object.keys(HOME_PROVINCE_COUNTS)));
+  expect(HOME_ALL_CATEGORY_COUNTS).toEqual(count(breeds.map(b => b.category)));
 });

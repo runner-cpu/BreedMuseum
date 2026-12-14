@@ -1,5 +1,4 @@
 import { WifiOff } from 'lucide-react';
-import { MotionConfig } from 'motion/react';
 import React from 'react';
 import { Navigate, Route, HashRouter as Router, Routes, useLocation } from 'react-router-dom';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
@@ -27,12 +26,10 @@ const OfflineBanner: React.FC = () => {
 
 const AppContent: React.FC = () => {
   const { pathname } = useLocation();
-  const { selectedCategory, setSelectedCategory, searchValue, setSearchValue } = useMuseum();
+  const { searchValue, setSearchValue } = useMuseum();
 
   return (
     <Layout
-      selectedCategory={selectedCategory}
-      onSelectCategory={setSelectedCategory}
       searchValue={searchValue}
       onSearchChange={setSearchValue}
     >
@@ -61,12 +58,10 @@ const App: React.FC = () => {
   return (
     <Router>
       <SettingsProvider>
-        <MotionConfig reducedMotion="user">
         <MuseumProvider>
           <AppContent />
           <Toaster />
         </MuseumProvider>
-        </MotionConfig>
       </SettingsProvider>
     </Router>
   );

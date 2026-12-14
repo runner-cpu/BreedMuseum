@@ -7,7 +7,7 @@ import { getBreedMetadata, type ProtectionStatus } from './breedMetadata';
  * 任何页面、组件、游戏装置展示“这条记录可信到什么程度”时都必须调用本模块，
  * 禁止就地拼装徽章语义——口径漂移会让完成度评分（如实区分已完成内容）失守。
  *
- * - `official`   🏛 官方已核验：身份与名录状态来自农业农村部公告/2024 名录
+ * - `official`   🏛 名录有据：身份与名录状态来自农业农村部公告/2024 名录
  *                （来源含 moa-notice-940 或 nahs-catalog-2024），或命中国家级保护名录；
  * - `editorial`  📄 编辑整理：来源为项目整理数据集，描述为编辑归一化口径；
  * - `pending`    ⏳ 待专项核验：产区/描述/指标尚未核验（哨兵坐标或“待核验”省份）。
@@ -37,7 +37,7 @@ export function getVerificationLevel(breed: Breed): VerificationLevel {
 const VERDICTS: Record<VerificationLevel, VerificationVerdict> = {
   official: {
     level: 'official',
-    label: '官方已核验',
+    label: '名录有据',
     detail: '名称与名录身份可追溯至农业农村部公告第940号或《国家畜禽遗传资源品种名录（2024年版）》官方文件。',
   },
   editorial: {

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '@/contexts/AppSettings';
 import type { Breed } from '@/data/breeds';
-import { mapViewBox, provincePaths } from '@/data/chinaMap';
+import { mapViewBox, provincePaths, simpleProvinceName } from '@/data/chinaMap';
 import { categoryColors, readableOn } from '@/lib/categoryIcons';
 import { compareText } from '@/lib/compareText';
 import { categoryLabel, fill as interpolate, provinceLabel } from '@/lib/displayLabels';
@@ -36,15 +36,6 @@ const selectedSignal = (isDark: boolean): string => (isDark ? '#f0a184' : '#a447
 
 /** 点位统一描边：让点在任意一档省块上都有清晰边界，而不是靠放大来存在感。 */
 const markerStroke = (isDark: boolean): string => (isDark ? '#0f1512' : '#fffdf8');
-
-/**
- * 图例必须列全 15 个类别。
- *
- * 旧实现只画 牛/猪/羊/鸡/鸭/马/其他 七个，再用一行小字说“其余沿用同一色板”，
- * 观众无法核对某个点位的真实颜色属于哪一类——图例没有履行图例的职责。
- * 类别色板本身是全站共用的 15 色，直接铺开即可。
- */
-const LEGEND_CATEGORIES = Object.keys(categoryColors);
 
 export type { LensId };
 
@@ -88,9 +79,6 @@ interface TooltipInfo {
   detail: string;
 }
 
-const simpleProvinceName = (name: string): string =>
-  name.replace(/省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区/g, '');
-
 const provinceLabelPoint = (path: string): { x: number; y: number; width: number; height: number } => {
   const numbers = path.match(/-?\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   const xs: number[] = [];
@@ -107,12 +95,7 @@ const provinceLabelPoint = (path: string): { x: number; y: number; width: number
   return { x: (minX + maxX) / 2, y: (minY + maxY) / 2, width: maxX - minX, height: maxY - minY };
 };
 
-const formatRange = (from: number, to: number | null): string => {
-  const lower = Math.max(0, Math.round(from));
-  if (to === null) return `${lower}+`;
-  const upper = Math.max(lower, Math.round(to));
-  return lower === upper ? `${lower}` : `${lower}–${upper}`;
-};
+const formatRange = (from: number, to: number) => from === to ? String(from) : `${from}–${to}`;
 
 /**
  * Main 2D map. Province fills encode the active lens and one compact dot marks
@@ -244,14 +227,13 @@ export const ChinaMap: React.FC<ChinaMapProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  /**
-   * 图例内容。
-   *
-   * 旧实现把「省份分档 + 当前选择 + 15 个类别」全部堆在左下角的浮层里，
-   * 在数据看板 23rem 高的卡片中直接盖住了半张地图。现在它可以在两处渲染：
-   * 整屏地图仍浮在角上；嵌在卡片里的地图改为落到画布下方，省块与点位不再被遮挡。
-   */
-  const legend = (
+  // A mixed site uses only its leading category as its marker colour. Its
+  // tooltip and detail selector retain all remaining categories and records.
+  const legendCategories = useMemo(() => {
+    const shown = new Set(clusters.map(site => site.slices[0]?.category ?? '其他'));
+    return Object.keys(categoryColors).filter(category => shown.has(category));
+  }, [clusters]);
+  const legend = clusters.length > 0 && (
     <div
       className={`${
         legendPosition === 'overlay' ? 'absolute bottom-3 left-3 z-10 max-w-[min(90%,340px)]' : 'w-full'
@@ -270,26 +252,27 @@ export const ChinaMap: React.FC<ChinaMapProps> = ({
       >
         <span>{t('map.legendProvinceCount')}</span>
         <span className={darkSurface ? 'text-[var(--museum-muted)]' : 'text-muted-foreground'}>
-          {lens === 'all' ? t('map.legendAllRecords') : t('map.legendCurrentLens')}
+          {lens === 'all' && !lensCategory ? t('map.legendAllRecords') : t('map.legendCurrentLens')}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-1.5" aria-label={t('map.legendProvinceScale')}>
         {choropleth.legend.map((item) => (
-          <span key={item.bin} className="flex items-center gap-1" title={formatRange(item.from, item.to)}>
+          <span key={item.bin} className="flex flex-col items-center gap-0.5 text-[11px] tabular-nums">
             <span
               className="h-3 w-5 rounded-sm border border-black/10"
               style={{ backgroundColor: mapIsDark ? CHOROPLETH_DARK_COLORS[item.bin] : item.color }}
             />
-            <span className="sr-only">{formatRange(item.from, item.to)}</span>
+            <span>{formatRange(item.from, item.to)}</span>
           </span>
         ))}
         <span className={`ml-1 inline-flex items-center gap-1.5 text-[10px] ${darkSurface ? 'text-[var(--museum-muted)]' : 'text-muted-foreground'}`}>
           <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: selectedSignal(mapIsDark) }} aria-hidden="true" />
-          {t('map.legendSelectedGold')}
+          {t('map.legendSelection')}
         </span>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px]" aria-label={t('map.legendCategories')}>
-        {LEGEND_CATEGORIES.map((category) => (
+      <div role="group" className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]" aria-label={t('map.legendCategories')}>
+        {legendCategories.length > 1 && <span className="basis-full">{t('map.legendDominant')}</span>}
+        {legendCategories.map((category) => (
           <span
             key={category}
             className="inline-flex items-center gap-1"
@@ -385,7 +368,7 @@ export const ChinaMap: React.FC<ChinaMapProps> = ({
                 stroke={isHovered || isSelected ? selectedSignal(mapIsDark) : darkSurface ? 'var(--museum-line)' : 'hsl(var(--border))'}
                 strokeWidth={isHovered || isSelected ? 2.2 : darkSurface ? 1.1 : 1}
                 className={hasData ? 'cursor-pointer transition-[opacity,stroke,filter] duration-200' : 'transition-[opacity,stroke,filter] duration-200'}
-                opacity={(hasData && !isRevealed ? 0.34 : hasData ? 1 : 0.52) * (isDimmed ? 0.35 : 1)}
+                opacity={(hasData && !isRevealed ? 0.34 : hasData ? 1 : 0.52) * (isDimmed ? 0.54 : 1)}
                 style={{ filter: isHovered ? 'brightness(1.28)' : undefined }}
                 onMouseEnter={() => {
                   setHoveredProvince(fullName);
@@ -483,7 +466,7 @@ export const ChinaMap: React.FC<ChinaMapProps> = ({
               tabIndex={0}
               aria-label={interpolate(t('map.clusterAria'), { province: provinceLabel(cluster.province, language), count: cluster.total })}
               aria-pressed={isSelected}
-              opacity={(provinceIsRevealed ? 1 : 0.28) * (isFocusedOut ? 0.25 : 1)}
+              opacity={(provinceIsRevealed ? 1 : 0.28) * (isFocusedOut ? 0.46 : 1)}
               onClick={(event) => {
                 event.stopPropagation();
                 if (onClusterClick) onClusterClick(cluster);
@@ -563,7 +546,7 @@ export const ChinaMap: React.FC<ChinaMapProps> = ({
       )}
       </div>
 
-      {legendPosition === 'below' ? <div className="shrink-0 px-1">{legend}</div> : legend}
+      {legend && (legendPosition === 'below' ? <div className="shrink-0 px-1">{legend}</div> : legend)}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import { breeds, type Breed } from './breeds';
-import { getBreedMetadata } from './breedMetadata';
+import { getBreedMetadata, hasProfileText } from './breedMetadata';
 
 const byId = new Map(breeds.map((breed) => [breed.id, breed]));
 
@@ -24,7 +24,7 @@ for (const breed of breeds) {
   );
   contentIndex.set(
     breed.id,
-    [breed.appearance, breed.performance, breed.story].map(normalizeBreedQuery).filter(Boolean),
+    hasProfileText(breed) ? [breed.appearance, breed.performance, breed.story].map(normalizeBreedQuery).filter(Boolean) : [],
   );
 }
 
@@ -33,14 +33,17 @@ export function findBreedById(id: string | null): Breed | null {
   return byId.get(id) ?? null;
 }
 
-function matchesNameQuery(breed: Breed, needle: string): boolean {
+/** CSV 中的完整 ID 可以回查，短片段只查真实名称，避免把 ID 拼音当作别名。 */
+function nameRank(breed: Breed, needle: string): number {
+  if (breed.id === needle) return 3;
   const values = searchIndex.get(breed.id) ?? (() => {
     const metadata = getBreedMetadata(breed);
     return [breed.name, breed.englishName, metadata.officialName, ...metadata.aliases]
       .map(normalizeBreedQuery)
       .filter(Boolean);
   })();
-  return values.some((value) => value.includes(needle));
+  if (values.includes(needle)) return 2;
+  return values.some((value) => value.includes(needle)) ? 1 : 0;
 }
 
 /**
@@ -49,7 +52,7 @@ function matchesNameQuery(breed: Breed, needle: string): boolean {
 export function matchesBreedNameQuery(breed: Breed, query: string): boolean {
   const needle = normalizeBreedQuery(query);
   if (!needle) return true;
-  return matchesNameQuery(breed, needle);
+  return nameRank(breed, needle) > 0;
 }
 
 /**
@@ -59,17 +62,19 @@ export function matchesBreedNameQuery(breed: Breed, query: string): boolean {
 export function matchesBreedQuery(breed: Breed, query: string): boolean {
   const needle = normalizeBreedQuery(query);
   if (!needle) return true;
-  if (matchesNameQuery(breed, needle)) return true;
+  if (nameRank(breed, needle)) return true;
   if (needle.length < 2) return false;
   const content = contentIndex.get(breed.id);
   return content ? content.some((value) => value.includes(needle)) : false;
 }
 
 /**
- * 相关性排序：名称命中的品种排在全文命中的品种之前，其余保持原顺序。
+ * 完整 ID、精确名称、部分名称、正文依次排列，同一层级保留馆藏顺序。
  */
 export function sortBreedsByRelevance(list: Breed[], query: string): Breed[] {
   const needle = normalizeBreedQuery(query);
   if (!needle) return list;
-  return [...list].sort((a, b) => Number(matchesNameQuery(b, needle)) - Number(matchesNameQuery(a, needle)));
+  const tiers: Breed[][] = [[], [], [], []];
+  for (const breed of list) tiers[nameRank(breed, needle)].push(breed);
+  return tiers.reverse().flat();
 }

@@ -159,6 +159,17 @@ describe('distance feedback', () => {
     expect(beijingToShanghai).toBeLessThan(1200);
   });
 
+  test('Jiangsu uses a Nanjing reference point for both catalog entries and distance hints', () => {
+    const entries = breeds.filter(breed => breed.province === '江苏' &&
+      getBreedMetadata(breed).sourceIds.includes('nahs-catalog-2024'));
+    expect(entries.length).toBeGreaterThan(0);
+    expect(PROVINCE_CENTROIDS.江苏).toEqual([118.8, 32.1]);
+    expect(PROVINCE_CENTROIDS.江苏).not.toEqual(PROVINCE_CENTROIDS.浙江);
+    for (const entry of entries) {
+      expect([entry.longitude, entry.latitude], entry.name).toEqual(PROVINCE_CENTROIDS.江苏);
+    }
+  });
+
   test('every province with records has a centroid for the distance hint', () => {
     const provinces = new Set(
       breeds.filter(hasMappableLocation).map((breed) => breed.province),

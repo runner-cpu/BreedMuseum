@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Grid2X2 } from 'lucide-react';
 import { categories } from '@/data/catalog';
 import { categoryLabel } from '@/lib/displayLabels';
@@ -9,7 +10,7 @@ interface CategorySidebarProps {
   onSelect: (category: string | null) => void;
   /**
    * 可选的类别清单，默认是完整目录。
-   * 地图/百科只传有可浏览记录的类别，避免「蜂」这类空类别成为死入口。
+   * 地图和默认图鉴只显示有图类别，完整馆藏还包括无图类别。
    */
   options?: readonly string[];
 }
@@ -24,9 +25,21 @@ interface CategorySidebarProps {
  */
 export function CategorySidebar({ selected, onSelect, options = categories }: CategorySidebarProps) {
   const { t, language } = useSettings();
+  const rail = useRef<HTMLElement>(null);
+  // 从首页或分享链接打开靠后的类别时，仅移动横向类别栏，保留正文位置。
+  useEffect(() => {
+    const el = rail.current;
+    const active = el?.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (!el || !active || el.scrollWidth <= el.clientWidth) return;
+    const railBox = el.getBoundingClientRect();
+    const box = active.getBoundingClientRect();
+    if (box.left < railBox.left || box.right > railBox.right) {
+      el.scrollLeft += box.left - railBox.left - (railBox.width - box.width) / 2;
+    }
+  }, [selected, language]);
 
   return (
-    <aside className="museum-category-sidebar" role="group" aria-label={t('enc.categoryFilter')}>
+    <aside ref={rail} className="museum-category-sidebar" role="group" aria-label={t('enc.categoryFilter')}>
       <button
         type="button"
         aria-pressed={selected === null}

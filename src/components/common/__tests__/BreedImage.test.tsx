@@ -7,6 +7,8 @@ test('keeps its frame and swaps a failed remote image to the SVG fallback', () =
   const image = screen.getByRole('img', { name: '独龙牛' });
   fireEvent.error(image);
   expect(image).toHaveAttribute('src', '/brand/breed-placeholder.svg');
+  expect(image).toHaveAttribute('alt', '');
+  expect(screen.getByRole('img', { name: '独龙牛示意插画' })).toBeInTheDocument();
   expect(image.parentElement).toHaveClass('aspect-[4/3]');
   fireEvent.error(image);
   expect(image).toHaveAttribute('src', '/brand/breed-placeholder.svg');

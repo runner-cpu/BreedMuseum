@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>馆藏审计报告 · 中国地方畜禽品种数字博物馆</title>
+  <meta name="description" content="核对馆藏的记录数、国家级保护名录匹配、图片权利与地图统计范围，查阅本轮优化及历次审计报告。">
+  <link rel="canonical" href="https://runner-cpu.github.io/BreedMuseum/audit/">
+  <link rel="icon" href="../brand/favicon.svg">
+  <link rel="stylesheet" href="../catalog.css">
+  <style>
+    main { margin-block:clamp(2rem, 5vw, 4rem); }
+    .date { color:var(--link); font-size:.9rem; font-weight:600; letter-spacing:.06em; margin:0; }
+    h1 { margin-block:.65rem; }
+    h2 { font:600 clamp(1.4rem, 2.5vw, 1.7rem)/1.4 serif; margin:0; }
+    .intro { font-size:1.1rem; max-width:43em; margin:.8rem 0 1.1rem; }
+    nav { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem 1.4rem; }
+    nav a, footer a { display:inline-flex; min-height:44px; align-items:center; }
+    nav a:first-child { color:var(--paper); background:var(--ink); text-decoration:none; border-radius:.35rem; padding:0 1.15rem; font-weight:600; outline-color:var(--link); }
+    dl { border-block:1px solid var(--line); display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.25rem; margin:2rem 0; padding:1.55rem 0; }
+    dl div { display:flex; flex-direction:column-reverse; }
+    dt { color:var(--muted); font-size:.95rem; }
+    dd { font:500 clamp(2.2rem,4vw,3.6rem)/1.1 Georgia,serif; margin:0 0 .35rem; font-variant-numeric:tabular-nums; }
+    article { display:grid; grid-template-columns:1fr 1fr; gap:clamp(1rem, 6vw, 5rem); }
+    section p { margin:.75rem 0 0; }
+    footer { display:flex; flex-wrap:wrap; gap:0 1.5rem; padding-top:.6rem; }
+    @media (max-width:44rem) {
+      dl { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      article { display:block; }
+      section + section { margin-top:1.7rem; }
+      nav a:first-child { max-width:100%; justify-content:center; }
+    }
+    @media print { nav,footer { display:none; } }
+  </style>
+</head>
+<body>
+  <header><a href="../"><img alt="" width="36" height="36" src="../brand/museum-mark.svg">中国地方畜禽品种数字博物馆</a></header>
+  <main>
+    <p class="date">馆藏复核　/　<time datetime="2026-12-13">2026 年 12 月 13 日</time></p>
+    <h1>馆藏审计报告</h1>
+    <p class="intro">本馆收录了 30 条蜂类记录。由于缺少图片，它们只在全部馆藏和文字目录中展示。地图仅标出有图片链接和产区坐标的记录。</p>
+    <nav aria-label="报告与相关资料">
+      <a href="./2026-12.pdf" download="馆藏审计报告-2026-12.pdf">下载完整报告（PDF）</a>
+      <a href="./2026-12.md" download="馆藏审计报告-2026-12.md">下载 Markdown 版</a>
+      <a href="../catalog/bee.html">查看蜂类档案</a>
+      <a href="../catalog/">查文字目录</a>
+      <a href="../catalog/classroom.html">使用课堂任务单</a>
+    </nav>
+    <dl aria-label="本次复核统计">
+      <div><dt>全部馆藏</dt><dd>1,186</dd></div>
+      <div><dt>有图片链接</dt><dd>667</dd></div>
+      <div><dt>文字档案</dt><dd>519</dd></div>
+      <div><dt>保护名录匹配</dt><dd>283</dd></div>
+    </dl>
+    <article>
+      <section>
+        <h2>本轮修订</h2>
+        <p>依据<a href="https://www.moa.gov.cn/govpublic/nybzzj1/202510/t20251029_6478525.htm">农业农村部第 940 号公告</a>补核 12 个蜂品种，加上 271 个畜禽品种，全馆共匹配 283 条。地图中能看到其中 252 条。本馆暂未收录蚕。</p>
+        <p>首页可检索全部馆藏。地图按所选类别和保护条件统计省份结果。检索、对比和导出均已排除 499 条名录增量的模板描述。</p>
+      </section>
+      <section>
+        <h2>使用资料时请注意</h2>
+        <p>124 条记录的产区待核验，另有 375 条使用省会等参考点。地图上的 202 个近似产区只用于浏览，无法据此定位养殖场。</p>
+        <p>667 条历史图片外链的授权与品种身份仍待逐张确认。编辑濒危标签和官方保护身份各有依据，引用时请分别说明。</p>
+      </section>
+    </article>
+    <footer>
+      <a href="./breed-images.csv" download>下载图片台账（CSV）</a>
+      <a href="../privacy.html#images">图片来源与许可</a>
+      <a href="./2026-10.html">2026 年 10 月历史报告</a>
+    </footer>
+  </main>
+</body>
+</html>

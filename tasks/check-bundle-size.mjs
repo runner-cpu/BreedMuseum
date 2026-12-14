@@ -4,15 +4,14 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const ENTRY_BUDGET = Object.freeze({ rawBytes: 650 * 1024, gzipBytes: 220 * 1024 });
-// The static graph is everything the browser has to fetch for the initial
-// route (entry + static imports). It is the more useful guard for regressions
-// than an entry-only limit because shared vendor/data chunks are first-load
-// costs too.
+// Static imports cover the application shell only. The default route is
+// lazy so its transitive dependencies must also be measured explicitly.
 export const AGGREGATE_BUDGET = Object.freeze({ rawBytes: 1100 * 1024, gzipBytes: 320 * 1024 });
 // First-load CSS and the largest lazy chunks are real user-facing costs too:
 // CSS blocks first paint, and the breeds data chunk is the shared payload for
 // the encyclopedia/map/dashboard routes. Budgets sit above current actuals
 // with headroom for normal growth but block step-change regressions.
+export const HOME_BUDGET = Object.freeze({ rawBytes: 750 * 1024, gzipBytes: 220 * 1024 });
 export const CSS_BUDGET = Object.freeze({ rawBytes: 90 * 1024, gzipBytes: 16 * 1024 });
 export const LAZY_CHUNK_BUDGET = Object.freeze({ rawBytes: 750 * 1024, gzipBytes: 180 * 1024 });
 
@@ -52,23 +51,56 @@ export function collectStaticChunks(manifest, entry, visited = new Set()) {
   return [item.file, ...(item.imports ?? []).flatMap((key) => collectStaticChunks(manifest, key, visited))];
 }
 
+export function collectHomeChunks(manifest, entry) {
+  const home = 'src/pages/LightMapPage.tsx';
+  return [...new Set([...collectStaticChunks(manifest, entry), ...collectStaticChunks(manifest, home)])];
+}
+
+export function evaluateHome({ rawBytes, gzipBytes }) {
+  const reasons = [];
+  if (rawBytes > HOME_BUDGET.rawBytes) reasons.push('home graph exceeds 750 KiB raw');
+  if (gzipBytes > HOME_BUDGET.gzipBytes) reasons.push('home graph exceeds 220 KiB gzip');
+  return { ok: reasons.length === 0, reasons };
+}
+
+// A shared data chunk can be a static dependency of two lazy routes without
+// being the target of a dynamic import itself. Check all emitted non-entry JS.
+export function collectLazyChunks(manifest, staticFiles) {
+  const initial = new Set(staticFiles);
+  return [...new Set(Object.values(manifest).map(item => item.file))]
+    .filter(file => /\.m?js$/.test(file) && !initial.has(file));
+}
+
 export async function checkBundle(folder = 'dist') {
   const manifest = JSON.parse(await readFile(join(folder, '.vite/manifest.json'), 'utf8'));
   const [key, entry] = Object.entries(manifest).find(([, value]) => value.isEntry) ?? [];
   if (!entry) throw new Error('No entry in Vite manifest');
 
-  const data = await readFile(join(folder, entry.file));
-  const sizes = { rawBytes: data.byteLength, gzipBytes: gzipSync(data).byteLength };
+  const cache = new Map();
+  async function measure(file) {
+    if (!cache.has(file)) {
+      const bytes = await readFile(join(folder, file));
+      cache.set(file, { rawBytes: bytes.byteLength, gzipBytes: gzipSync(bytes).byteLength });
+    }
+    return cache.get(file);
+  }
+  async function total(files) {
+    const size = { rawBytes: 0, gzipBytes: 0 };
+    for (const file of files) {
+      const measured = await measure(file);
+      size.rawBytes += measured.rawBytes;
+      size.gzipBytes += measured.gzipBytes;
+    }
+    return size;
+  }
+  const sizes = await measure(entry.file);
   const entryResult = evaluateEntry(sizes);
   const staticFiles = collectStaticChunks(manifest, key);
-  const aggregate = { rawBytes: 0, gzipBytes: 0 };
-  for (const file of staticFiles) {
-    const bytes = await readFile(join(folder, file));
-    aggregate.rawBytes += bytes.byteLength;
-    aggregate.gzipBytes += gzipSync(bytes).byteLength;
-  }
+  const aggregate = await total(staticFiles);
   const aggregateResult = evaluateAggregate(aggregate);
-  const entryReasons = [...entryResult.reasons, ...aggregateResult.reasons];
+  const homeGraph = await total(collectHomeChunks(manifest, key));
+  const homeResult = evaluateHome(homeGraph);
+  const entryReasons = [...entryResult.reasons, ...aggregateResult.reasons, ...homeResult.reasons];
 
   // CSS 与懒加载 chunk 预算：覆盖首屏样式和最大的路由级数据块
   const cssFiles = await readdir(join(folder, 'assets'));
@@ -82,20 +114,12 @@ export async function checkBundle(folder = 'dist') {
     cssReasons.push(...result.reasons);
   }
 
-  const dynamicKeys = new Set();
-  for (const value of Object.values(manifest)) {
-    for (const key of value.dynamicImports ?? []) dynamicKeys.add(key);
-  }
-  const staticFilesSet = new Set(staticFiles);
   const lazyReasons = [];
   const lazyReport = [];
-  for (const key of dynamicKeys) {
-    const item = manifest[key];
-    if (!item || staticFilesSet.has(item.file)) continue;
-    const bytes = await readFile(join(folder, item.file));
-    const sizes = { rawBytes: bytes.byteLength, gzipBytes: gzipSync(bytes).byteLength };
-    const result = evaluateLazyChunk(item.file, sizes);
-    lazyReport.push({ file: item.file, ...sizes, ok: result.ok });
+  for (const file of collectLazyChunks(manifest, staticFiles)) {
+    const sizes = await measure(file);
+    const result = evaluateLazyChunk(file, sizes);
+    lazyReport.push({ file, ...sizes, ok: result.ok });
     lazyReasons.push(...result.reasons);
   }
 
@@ -110,6 +134,9 @@ export async function checkBundle(folder = 'dist') {
         entryOk: entryResult.ok,
         entryReasons: entryResult.reasons,
         staticGraph: aggregate,
+        homeGraph,
+        homeGraphBudget: HOME_BUDGET,
+        homeGraphOk: homeResult.ok,
         staticGraphBudget: AGGREGATE_BUDGET,
         staticGraphOk: aggregateResult.ok,
         staticGraphReasons: aggregateResult.reasons,
@@ -123,7 +150,7 @@ export async function checkBundle(folder = 'dist') {
   );
 
   if (reasons.length > 0) throw new Error(reasons.join('; '));
-  return { ...sizes, staticGraph: aggregate };
+  return { ...sizes, staticGraph: aggregate, homeGraph };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;

@@ -20,7 +20,7 @@ test('detail shows source and verification status', () => {
   expect(screen.getByText(/2026-09-27/)).toBeInTheDocument();
 });
 
-test('detail replaces a failed image with the branded placeholder', () => {
+test('detail identifies the illustration and keeps the placeholder image decorative', () => {
   const breed = breeds.find((item) => item.name === '东北民猪');
   expect(breed).toBeDefined();
 
@@ -30,7 +30,8 @@ test('detail replaces a failed image with the branded placeholder', () => {
     </SettingsProvider>,
   );
 
-  const image = screen.getByRole('img', { name: breed!.name });
+  expect(screen.getByRole('img', { name: '东北民猪示意插画' })).toBeInTheDocument();
+  const image = screen.getByAltText('');
   fireEvent.error(image);
 
   expect(image).toHaveAttribute('src', '/brand/breed-placeholder.svg');
@@ -72,5 +73,9 @@ test('2024 catalog records link the official catalog and mark descriptive fields
   expect(screen.getByText(/2026-10-07/)).toBeInTheDocument();
   expect(screen.getByText('保护状态待进一步核验')).toBeInTheDocument();
   expect(screen.getByText('项目 SVG 占位图')).toBeInTheDocument();
-  expect(screen.getByText(/品种身份与名录分类已对照国家畜禽遗传资源委员会官方名录资料核验/)).toBeInTheDocument();
+  expect(screen.getByText(/名录匹配仅说明名称与名录身份/)).toBeInTheDocument();
+  expect(screen.getAllByText('资料待补充')).toHaveLength(3);
+  for (const boilerplate of [breed!.appearance, breed!.performance, breed!.story]) {
+    expect(screen.queryByText(boilerplate)).not.toBeInTheDocument();
+  }
 });

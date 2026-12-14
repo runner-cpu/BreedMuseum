@@ -160,13 +160,13 @@ function protectionQuestion(random: () => number): QuizQuestion {
   );
   return {
     kind: 'protection',
-    prompt: '下列哪个品种登载于农业农村部第 940 号公告（国家级保护名录）？',
-    promptEn: 'Which of these breeds appears in MOA Announcement No. 940, the national protection list?',
+    prompt: '本馆已将哪个品种匹配到农业农村部第 940 号公告的畜禽名录？',
+    promptEn: 'Which breed has the museum matched to the livestock and poultry list in MOA Announcement No. 940?',
     subject: { id: answer.id, name: answer.name, category: answer.category },
     options,
     answerId: answer.id,
-    explanation: `${answer.name} 见于农业农村部第 940 号公告；其余选项未列入该公告。`,
-    explanationEn: `${subjectName(answer, 'en')} appears in MOA Announcement No. 940; the other options are not on that list.`,
+    explanation: `${answer.name} 匹配第 940 号公告的畜禽名录。其余选项的保护状态待核验。`,
+    explanationEn: `${subjectName(answer, 'en')} matches MOA Announcement No. 940. The status of the other options is unverified.`,
   };
 }
 
@@ -266,7 +266,7 @@ export function generateFindHomeRounds(seed: number, count = 3): FindHomeRound[]
 }
 
 /* ------------------------------------------------------------------ */
-/* 识图挑战：看真实馆藏照片选类别                                       */
+/* 识图挑战：看馆藏图片选类别                                       */
 /* ------------------------------------------------------------------ */
 
 export interface IdentifyRound {
@@ -278,7 +278,7 @@ export interface IdentifyRound {
 }
 
 /**
- * 识图挑战出题：拿一张真实馆藏照片，问它属于哪一类。
+ * 识图挑战出题：拿一张馆藏图片，问它属于哪一类。
  *
  * 为什么问「类别」而不是「哪个品种」：照片是历史 CDN 外链、品种级身份仍待核验，
  * 但「这是一头猪 / 一只鸡」在类别层面是可靠的；这样题目既用上真实图片，
@@ -305,8 +305,8 @@ export function generateIdentifyRounds(seed: number, count = 6): IdentifyRound[]
       },
       options,
       answerId: breed.category,
-      explanation: `这张馆藏照片记录的是「${breed.name}」，属于${breed.category}；产地记录为${breed.province}。`,
-      explanationEn: `This collection photo shows ${subjectName(breed, 'en')}, a ${categoryName(breed.category, 'en')}; its recorded production site is ${provinceName(breed.province, 'en')}.`,
+      explanation: `这张配图关联的档案是「${breed.name}」，类别为${breed.category}，记录产地为${breed.province}。图片中的品种身份待核验。`,
+      explanationEn: `This image is linked to the record for ${subjectName(breed, 'en')}, a ${categoryName(breed.category, 'en')}; its recorded production site is ${provinceName(breed.province, 'en')}. The pictured breed is unverified.`,
     };
   });
 }
@@ -324,15 +324,5 @@ export function haversineKm(a: [number, number], b: [number, number]): number {
   return Math.round(2 * R * Math.asin(Math.sqrt(h)));
 }
 
-/** 省份名义中心点（作答后计算距离用；与 ml2024Batch 的省会表同源）。 */
-export const PROVINCE_CENTROIDS: Record<string, [number, number]> = {
-  黑龙江: [126.6, 45.8], 吉林: [125.3, 43.9], 辽宁: [123.4, 41.8], 内蒙古: [111.7, 40.8],
-  北京: [116.4, 39.9], 天津: [117.2, 39.1], 河北: [114.5, 38.0], 山西: [112.6, 37.9],
-  陕西: [108.9, 34.3], 甘肃: [103.8, 36.1], 青海: [101.8, 36.6], 宁夏: [106.2, 38.5],
-  新疆: [87.6, 43.8], 西藏: [91.1, 29.7], 四川: [104.1, 30.7], 重庆: [106.6, 29.6],
-  贵州: [106.7, 26.6], 云南: [102.7, 25.0], 山东: [117.0, 36.7], 江苏: [120.2, 30.3],
-  安徽: [117.3, 31.9], 浙江: [120.2, 30.3], 江西: [115.9, 28.7], 福建: [119.3, 26.1],
-  上海: [121.5, 31.2], 台湾: [121.5, 25.0], 河南: [113.6, 34.7], 湖北: [114.3, 30.6],
-  湖南: [113.0, 28.2], 广东: [113.3, 23.1], 广西: [108.3, 22.8], 海南: [110.3, 20.0],
-  香港: [114.2, 22.3], 澳门: [113.5, 22.2],
-};
+/** 沿用已有导出名，实际为省会等参考点。 */
+export { PROVINCE_REFERENCE_POINTS as PROVINCE_CENTROIDS } from '@/data/provinceReferencePoints';

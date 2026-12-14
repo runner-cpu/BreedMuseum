@@ -1,5 +1,6 @@
 import type { Breed } from '@/data/breeds';
-import { getBreedMetadata } from '@/data/breedMetadata';
+import { getBreedMetadata, hasProfileText } from '@/data/breedMetadata';
+import { protectionLabel } from '@/data/verification';
 export function serializeCsv(rows: (string | number)[][]): string {
   return rows.map(row => row.map(value => {
     let text = String(value ?? '');
@@ -15,12 +16,17 @@ export function downloadCsv(rows: (string | number)[][], filename: string): void
   document.body.appendChild(anchor); anchor.click(); anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function exportBreedsToCSV(breeds: Breed[], filename = '中国地方畜禽品种.csv'): void {
-  const headers = ['品种名称', '英文名称', '类别', '所属省份', '编辑濒危标签', '体貌特征', '生产性能', '文化故事', '官方名录状态', '核对日期', '来源ID', '指标口径'];
-  downloadCsv([headers, ...breeds.map(b => {
+export function breedCsvRows(breeds: readonly Breed[]): string[][] {
+  const headers = ['记录ID', '品种名称', '英文名称', '类别', '所属省份', '编辑濒危标签', '体貌特征', '生产性能', '文化故事', '官方名录状态', '核对日期', '来源ID', '指标口径', '图片权利'];
+  return [headers, ...breeds.map(b => {
     const meta = getBreedMetadata(b);
-    return [b.name, b.englishName, b.category, b.province, b.endangered, b.appearance, b.performance, b.story,
-      meta.protectionStatus === 'national-list' ? '国家级保护名录' : '尚未核实', meta.verifiedAt,
-      meta.sourceIds.join(';'), '编辑归一化指标（0–100），非实测性能'];
-  })], filename);
+    const text = hasProfileText(b) ? [b.appearance, b.performance, b.story] : ['', '', ''];
+    return [b.id, b.name, b.englishName, b.category, b.province, b.endangered, ...text,
+      protectionLabel(meta.protectionStatus), meta.verifiedAt, meta.sourceIds.join(';'),
+      meta.metricBasis === 'not-available' ? '暂无指标' : '编辑归一化指标（0–100），非实测性能',
+      meta.imageRights === 'verified' ? meta.imageSource || '已核验' : meta.imageRights === 'project-svg' ? '暂无照片' : '待核验'];
+  })];
+}
+export function exportBreedsToCSV(breeds: readonly Breed[], filename = '中国地方畜禽品种.csv'): void {
+  downloadCsv(breedCsvRows(breeds), filename);
 }

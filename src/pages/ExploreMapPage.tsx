@@ -1,14 +1,14 @@
 import { ArrowRight, Check, MapPin, Sparkles } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ChinaMap, type LensId } from '@/components/ChinaMap';
-import { BreedImage, hasBreedImage } from '@/components/common/BreedImage';
+import { BreedImage } from '@/components/common/BreedImage';
 import { CategorySidebar } from '@/components/common/CategorySidebar';
-import { VerificationLegend } from '@/components/common/VerificationBadge';
 import ScrollFloat from '@/components/effects/ScrollFloat';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useMuseum } from '@/contexts/MuseumContext';
-import { getBreedById } from '@/data/breedLookup';
-import { type Breed } from '@/data/breeds';
+import type { Breed } from '@/data/breeds';
+import { hasProfileText } from '@/data/breedMetadata';
 import { visibleBreeds, visibleCategories } from '@/data/visibleBreeds';
 import { COLLECTION_SUMMARY } from '@/data/collectionSummary';
 import { buildSiteClusters, clustersForLens, type SiteCluster } from '@/lib/geo/clusterSites';
@@ -16,6 +16,8 @@ import { buildDigest, lightMapSummary } from '@/lib/geo/lightMapData';
 import { categoryLabel, fill, levelLabel, provinceLabel } from '@/lib/displayLabels';
 import { useSettings } from '@/contexts/AppSettings';
 import '@/styles/explore-map-page.css';
+
+const labelsEn = new Map(visibleBreeds.map(breed => [breed.id, breed.englishName]));
 
 const categoryFromParams = (params: URLSearchParams) => {
   const requested = params.get('category');
@@ -56,36 +58,23 @@ const LENS_OPTIONS: Array<{ id: ExploreLens; labelKey: string }> = [
   { id: 'risk', labelKey: 'explore.lensRisk' },
 ];
 
-const cardBreedFor = (breed: Breed | null | undefined): Breed | null => {
-  if (breed && hasBreedImage(breed.image)) return breed;
-  return null;
-};
-
 /**
  * 地图探索页：把地图作为唯一主角，给首页的介绍内容留出呼吸空间。
  * 所有点位均链接到馆藏卷宗，镜头只改变筛选口径，不改变原始记录。
  */
 export default function ExploreMapPage() {
-  const { isInCompare, toggleCompare } = useMuseum();
+  const { isInCompare, toggleCompare, compareIds } = useMuseum();
   const { t, language } = useSettings();
   const navigate = useNavigate();
+  const useInlineLegend = useMediaQuery('(max-width: 1199px)');
   const [params, setParams] = useSearchParams();
-  const [lens, setLens] = useState<ExploreLens>(() => lensFromParams(params));
-  const [category, setCategory] = useState<string | null>(() => categoryFromParams(params));
-  const [province, setProvince] = useState<string | null>(() => provinceFromParams(params));
-  const [mobileDetailOpen, setMobileDetailOpen] = useState(Boolean(params.get('breed_id') || params.get('province')));
-
-  // 首页的类别/省份排行通过 query 直达探索页；同步 URL 变化，
-  // 也让浏览器前进/后退保持与筛选状态一致。
-  useEffect(() => {
-    const requestedCategory = categoryFromParams(params);
-    setCategory(requestedCategory);
-    setLens(lensFromParams(params));
-    setProvince(provinceFromParams(params));
-    // `breed_id` 也是地址栏状态的一部分：后退/前进时要跟着回到当时的选中记录，
-    // 否则地图上的高亮与详情卡会停留在上一次的品种。
-    setSelectedBreed(cardBreedFor(getBreedById(params.get('breed_id'))) ?? null);
-  }, [params]);
+  // 地址栏是筛选与品种选择的唯一来源，避免恢复链接时短暂显示上一次的记录。
+  const lens = lensFromParams(params);
+  const category = categoryFromParams(params);
+  const province = provinceFromParams(params);
+  const selectedId = params.get('breed_id');
+  const [collapsedView, setCollapsedView] = useState<string | null>(null);
+  const viewKey = params.toString();
 
   /** 把筛选写回地址栏：刷新、分享和后退都能回到同一视图。 */
   const syncParams = (next: { category: string | null; province: string | null; lens?: ExploreLens; breedId?: string | null }) => {
@@ -101,12 +90,9 @@ export default function ExploreMapPage() {
     // 若这次操作同时确定了新的预览品种，则把它写回去。
     if (next.breedId) search.set('breed_id', next.breedId);
     else search.delete('breed_id');
+    setCollapsedView(null);
     setParams(search, { replace: true });
   };
-  // 详情卡默认展示当前筛选下的第一条记录（见 `fallbackBreed`），
-  // 带 `breed_id` 时优先展示参数指定的记录，避免刷新/后退后丢失上下文。
-  const [selectedBreed, setSelectedBreed] = useState<Breed | null>(() => cardBreedFor(getBreedById(params.get('breed_id'))) ?? null);
-  const digest = useMemo(() => buildDigest(visibleBreeds), []);
   const clusters = useMemo(() => buildSiteClusters(visibleBreeds), []);
   const visibleClusters = useMemo(() => clustersForLens(clusters, lens, category), [clusters, lens, category]);
   const summary = useMemo(() => lightMapSummary(visibleClusters), [visibleClusters]);
@@ -135,54 +121,27 @@ export default function ExploreMapPage() {
     }
     return counts;
   }, [clusters, category]);
-  const activeProvince = useMemo(
-    () => (province ? digest.provinces.find((item) => item.province === province) ?? null : null),
-    [digest, province],
+  // 省份只聚焦地图，不移除其他省的落点。速览与详情则必须严格限制在所选省份内。
+  const candidates = useMemo(
+    () => province ? filteredMembers.filter(breed => breed.province === province) : filteredMembers,
+    [province, filteredMembers],
   );
-  const fallbackBreed = province
-    ? filteredMembers.find((breed) => breed.province === province) ?? filteredMembers[0] ?? null
-    : filteredMembers[0] ?? null;
-  const previewBreed = selectedBreed && filteredMembers.some((breed) => breed.id === selectedBreed.id)
-    ? selectedBreed
-    : fallbackBreed;
-
-  const openBreed = (breed: Breed) => {
-    const cardBreed = cardBreedFor(breed) ?? visibleBreeds.find((item) => item.province === breed.province) ?? null;
-    if (!cardBreed) {
-      setSelectedBreed(null);
-      setMobileDetailOpen(false);
-      return;
-    }
-    setSelectedBreed(cardBreed);
-    setMobileDetailOpen(true);
-    syncParams({ category, province, breedId: cardBreed.id });
-  };
+  const activeProvince = useMemo(
+    () => province ? buildDigest(candidates).provinces[0] : null,
+    [province, candidates],
+  );
+  const previewBreed = candidates.find(breed => breed.id === selectedId) ?? candidates[0] ?? null;
+  const activeCluster = visibleClusters.find(cluster => cluster.members.some(member => member.id === previewBreed?.id));
+  const mobileDetailOpen = !!previewBreed && !!(province || selectedId === previewBreed.id) && collapsedView !== viewKey;
+  const clearProvince = () => syncParams({ category, province: null });
+  const openBreed = (breed: Breed) => syncParams({ category, province: breed.province, breedId: breed.id });
   const handleCluster = (cluster: SiteCluster) => {
-    setMobileDetailOpen(true);
-    setProvince(cluster.province);
-    // 产区簇可能包含多个品种；用簇内第一条**当前镜头下可见**的记录作为详情预览，
-    // 避免右侧停留在镜头之外的品种。
-    const breed = visibleBreeds.find((item) => item.id === cluster.members[0]?.id)
-      ?? filteredMembers.find((item) => item.province === cluster.province)
-      ?? null;
-    syncParams({ category, province: cluster.province, breedId: breed?.id ?? null });
-    if (breed) setSelectedBreed(breed);
-    else {
-      setSelectedBreed(null);
-      setMobileDetailOpen(false);
-    }
+    syncParams({ category, province: cluster.province, breedId: cluster.members[0]?.id });
   };
   const handleProvinceClick = (name: string) => {
-    setMobileDetailOpen(true);
-    const nextProvince = name === province ? null : name;
-    setProvince(nextProvince);
-    const breed = nextProvince ? filteredMembers.find((item) => item.province === nextProvince) ?? null : null;
-    syncParams({ category, province: nextProvince, breedId: breed?.id ?? null });
-    if (breed) setSelectedBreed(breed);
-    else {
-      setSelectedBreed(null);
-      if (!nextProvince) setMobileDetailOpen(false);
-    }
+    if (name === province) return clearProvince();
+    const breed = filteredMembers.find(item => item.province === name);
+    syncParams({ category, province: name, breedId: breed?.id });
   };
 
   return (
@@ -194,12 +153,7 @@ export default function ExploreMapPage() {
           <CategorySidebar
             selected={category}
             options={visibleCategories}
-            onSelect={(nextCategory) => {
-              setCategory(nextCategory);
-              setProvince(null);
-              setMobileDetailOpen(false);
-              syncParams({ category: nextCategory, province: null });
-            }}
+            onSelect={nextCategory => syncParams({ category: nextCategory, province: null })}
           />
           <section className="museum-map-card museum-map-card--focus" aria-labelledby="explore-map-title">
             <div className="museum-map-heading">
@@ -229,11 +183,7 @@ export default function ExploreMapPage() {
                   key={option.id}
                   type="button"
                   aria-pressed={lens === option.id}
-                  onClick={() => {
-                    setLens(option.id);
-                    setMobileDetailOpen(false);
-                    syncParams({ category, province, lens: option.id });
-                  }}
+                  onClick={() => syncParams({ category, province, lens: option.id })}
                   className={`museum-map-lens ${lens === option.id ? 'is-active' : ''}`}
                 >
                   {t(option.labelKey)}
@@ -246,21 +196,44 @@ export default function ExploreMapPage() {
                   : t('explore.lensNotePlain')}
               </span>
             </div>
-            <div className="museum-map-canvas"><ChinaMap breeds={visibleBreeds} selectedProvince={province} selectedBreed={previewBreed ?? null} pulseId={previewBreed?.id ?? null} lens={lens} lensCategory={category} focusedProvince={province} showProvinceLabels={false} showCoordinateNote={false} onProvinceClick={handleProvinceClick} onBreedClick={openBreed} onClusterClick={handleCluster} onClearSelection={() => { setProvince(null); setSelectedBreed(null); setMobileDetailOpen(false); syncParams({ category, province: null }); }} /></div>
+            <div className="museum-map-canvas">
+              <ChinaMap
+                breeds={visibleBreeds}
+                selectedProvince={province}
+                selectedBreed={previewBreed}
+                pulseId={previewBreed?.id ?? null}
+                lens={lens}
+                lensCategory={category}
+                focusedProvince={province}
+                showProvinceLabels={false}
+                showCoordinateNote={false}
+                legendPosition={useInlineLegend ? 'below' : 'overlay'}
+                onProvinceClick={handleProvinceClick}
+                onBreedClick={openBreed}
+                onClusterClick={handleCluster}
+                onClearSelection={clearProvince}
+              />
+            </div>
+            {province && summary.mappable > 0 && candidates.length === 0 && (
+              <div role="status" className="museum-map-empty flex flex-wrap items-center justify-center gap-3 px-4 py-3 text-sm text-[var(--museum-muted)]">
+                <p>{fill(t('explore.emptyProvince'), { province: provinceLabel(province, language) })}</p>
+                <button type="button" onClick={clearProvince} className="museum-map-lens">{t('explore.clearProvince')}</button>
+              </div>
+            )}
             {/* 组合为空时必须说明原因，否则观众只看到一张没有点位的中国地图，会以为数据丢了。 */}
             {summary.mappable === 0 && (
               <div role="status" className="museum-map-empty flex flex-col items-center gap-2 px-4 py-6 text-center text-sm text-[var(--museum-muted)]">
                 <p>{t('explore.emptyTitle')}</p>
                 <div className="flex flex-wrap justify-center gap-2">
-                  {category && <button type="button" onClick={() => { setCategory(null); setProvince(null); syncParams({ category: null, province: null }); }} className="museum-map-lens">{t('explore.emptyClearCategory')}</button>}
-                  {lens !== 'all' && <button type="button" onClick={() => { setLens('all'); setProvince(null); syncParams({ category, province: null, lens: 'all' }); }} className="museum-map-lens">{t('explore.emptyResetLens')}</button>}
+                  {category && <button type="button" onClick={() => syncParams({ category: null, province: null })} className="museum-map-lens">{t('explore.emptyClearCategory')}</button>}
+                  {lens !== 'all' && <button type="button" onClick={() => syncParams({ category, province: null, lens: 'all' })} className="museum-map-lens">{t('explore.emptyResetLens')}</button>}
                 </div>
               </div>
             )}
           </section>
 
           <aside className={`museum-detail museum-detail--compact ${mobileDetailOpen ? 'is-open' : ''}`} aria-label={t('explore.detailAria')}>
-            <button type="button" className="museum-detail-close" onClick={() => setMobileDetailOpen(false)} aria-label={t('explore.collapseAria')}>{t('explore.collapse')}</button>
+            <button type="button" className="museum-detail-close" onClick={() => setCollapsedView(viewKey)} aria-label={t('explore.collapseAria')}>{t('explore.collapse')}</button>
             {previewBreed ? <>
               <div className="museum-detail-media">
                 <BreedImage src={previewBreed.image} alt={fill(t('enc.imageAlt'), { name: previewBreed.name })} category={previewBreed.category} breedName={previewBreed.name} className="aspect-[1.55] w-full" eager />
@@ -268,11 +241,30 @@ export default function ExploreMapPage() {
               </div>
               <div className="museum-detail-title"><div><h2 className="font-serif text-2xl text-[var(--museum-fg)]">{language === 'en' ? (previewBreed.englishName || previewBreed.name) : previewBreed.name}</h2><p className="mt-1 text-xs text-[var(--museum-muted)]">{language === 'en' ? previewBreed.name : previewBreed.englishName}</p></div></div>
               <dl className="museum-detail-meta"><div><dt><MapPin className="h-3.5 w-3.5" />{t('explore.provinceLabel')}</dt><dd>{provinceLabel(previewBreed.province, language)}</dd></div><div><dt>{t('explore.categoryLabel')}</dt><dd>{categoryLabel(previewBreed.category, language)}</dd></div></dl>
+              {activeCluster && activeCluster.total > 1 && (
+                <label className="mt-3 flex flex-col gap-1 text-xs text-[var(--museum-muted)]">
+                  {fill(t('explore.clusterBreeds'), { n: activeCluster.total })}
+                  <select
+                    value={previewBreed.id}
+                    className="min-h-10 w-full rounded-md border border-[var(--museum-line)] bg-[var(--museum-panel)] px-2 text-sm text-[var(--museum-fg)]"
+                    onChange={event => syncParams({ category, province: activeCluster.province, breedId: event.target.value })}
+                  >
+                    {activeCluster.members.map(member => (
+                      <option key={member.id} value={member.id}>{language === 'en' ? labelsEn.get(member.id) || member.name : member.name}</option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <div className="museum-detail-actions">
-                <button type="button" onClick={() => toggleCompare(previewBreed.id)} className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors ${isInCompare(previewBreed.id) ? 'border-stage-gold bg-stage-gold/15 text-stage-gold' : 'border-[var(--museum-line)] text-[var(--museum-muted)] hover:border-stage-gold hover:text-[var(--museum-fg)]'}`} aria-pressed={isInCompare(previewBreed.id)}>{isInCompare(previewBreed.id) && <Check className="h-3.5 w-3.5" aria-hidden="true" />} {isInCompare(previewBreed.id) ? t('explore.inCompare') : t('explore.addCompare')}</button>
+                <button type="button" disabled={compareIds.length >= 4 && !isInCompare(previewBreed.id)} onClick={() => toggleCompare(previewBreed.id)} className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors ${isInCompare(previewBreed.id) ? 'border-stage-gold bg-stage-gold/15 text-stage-gold' : 'border-[var(--museum-line)] text-[var(--museum-muted)] hover:border-stage-gold hover:text-[var(--museum-fg)]'}`} aria-pressed={isInCompare(previewBreed.id)}>{isInCompare(previewBreed.id) && <Check className="h-3.5 w-3.5" aria-hidden="true" />} {isInCompare(previewBreed.id) ? t('explore.inCompare') : t(compareIds.length >= 4 ? 'enc.limit' : 'explore.addCompare')}</button>
                 <button type="button" onClick={() => navigate(`/encyclopedia?breed=${encodeURIComponent(previewBreed.id)}`)} className="museum-link inline-flex min-h-9 justify-center border border-transparent px-2 text-xs">{t('explore.openInEnc')} <ArrowRight className="h-3.5 w-3.5" /></button>
               </div>
-              <section className="museum-detail-story" aria-label={t('explore.storyLabel')}><p className="museum-detail-label">{t('explore.storyLabel')}</p><p className="mt-2 line-clamp-5 text-sm leading-6 text-[var(--museum-muted)]">{previewBreed.story}</p></section>
+              {hasProfileText(previewBreed) && previewBreed.story && (
+                <section className="museum-detail-story" aria-label={t('explore.storyLabel')}>
+                  <p className="museum-detail-label">{t('explore.storyLabel')}</p>
+                  <p className="mt-2 line-clamp-5 text-sm leading-6 text-[var(--museum-muted)]">{previewBreed.story}</p>
+                </section>
+              )}
             </> : <div className="flex min-h-[220px] flex-col items-center justify-center text-center"><Sparkles className="h-6 w-6 text-stage-gold" /><p className="mt-3 text-sm text-[var(--museum-fg)]">{t('explore.clickHint')}</p></div>}
             {activeProvince && (
               <div role="region" aria-label={`${provinceLabel(activeProvince.province, language)} ${t('explore.provinceBrief')}`} className="mt-4 border-t border-[var(--museum-line)] pt-3">
@@ -287,7 +279,11 @@ export default function ExploreMapPage() {
           </aside>
         </div>
 
-        <footer className="sr-only"><VerificationLegend /><span>{fill(t('explore.unverifiedNote'), { n: COLLECTION_SUMMARY.unverifiedProvince })}</span><Link to="/dashboard">{t('explore.dataScope')}</Link></footer>
+        <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-2 pt-2 text-xs leading-5 text-[var(--museum-muted)]">
+          <span>{t('explore.mapScope')}</span>
+          <span>{fill(t('explore.unverifiedNote'), { n: COLLECTION_SUMMARY.unverifiedProvince })}</span>
+          <Link className="text-stage-gold underline underline-offset-4" to="/dashboard">{t('explore.dataScope')}</Link>
+        </footer>
       </div>
     </div>
   );

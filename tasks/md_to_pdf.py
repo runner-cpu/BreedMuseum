@@ -11,6 +11,7 @@ import os
 import re
 import sys
 from html import escape
+from urllib.parse import quote, urljoin
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -20,7 +21,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak,
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
     CondPageBreak,
 )
 
@@ -75,6 +76,9 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOC_TARGETS = {
     '网站说明书': ('docs/网站说明书.md', 'docs/网站说明书.pdf'),
     '品种数据手册': ('docs/品种数据手册.md', 'docs/品种数据手册.pdf'),
+    '项目多维审计与优化报告-2026-12-13': (
+        'docs/项目多维审计与优化报告-2026-12-13.md', 'docs/项目多维审计与优化报告-2026-12-13.pdf',
+    ),
     '项目研究说明': ('docs/项目研究说明.md', 'docs/项目研究说明.pdf'),
 }
 
@@ -93,12 +97,40 @@ def _target_paths(name: str) -> tuple[str, str]:
     return md_abs, pdf_abs
 
 
+# Give descriptions room to wrap and keep short identifiers together.
+_COLUMN_WEIGHTS = {
+    ('日期', '批次', '变更', '摘要'): (14, 15, 14, 57),
+    ('文件', '条目数', '内容'): (31, 13, 56),
+    ('字段', '类型', '说明'): (25, 14, 61),
+    ('类别', '条目数', '口径'): (20, 17, 63),
+    ('子页', '装置', '玩法', '数据边界'): (22, 13, 30, 35),
+    ('仓库', 'Stars', 'Forks', '对本馆最有用的启发'): (42, 9, 9, 40),
+    ('优先级', '对用户的影响', '本轮处理', '仍需关注'): (12, 26, 37, 25),
+    ('人群', '典型问题', '可直接尝试的路径', '成功标准'): (15, 24, 35, 26),
+    ('角度', '之前的障碍或风险', '本轮实现及验证方式'): (16, 31, 53),
+    ('检查', '结果', '覆盖范围'): (25, 23, 52),
+    ('次序', '建议工作', '建议验收'): (16, 44, 40),
+    ('指标', '本地实测', '解读'): (24, 23, 53),
+    ('指标', '建议定义', '要回答的问题'): (19, 43, 38),
+    ('路径', '应看到的结果'): (55, 45),
+    ('技术', '用途'): (32, 68),
+    ('用户', '场景'): (24, 76),
+    ('任务', '方法'): (24, 76),
+    ('能力', '说明'): (24, 76),
+}
+
+
 def inline(text: str) -> str:
     links = []
     def keep_link(match):
-        links.append((match.group(1), match.group(2)))
+        label, url = match.groups()
+        if not url.startswith(('https://', 'http://', 'mailto:')):
+            # Keep repository references useful when the PDF is shared alone.
+            base = 'https://github.com/runner-cpu/BreedMuseum/blob/main/docs/'
+            url = urljoin(base, quote(url, safe='/#'))
+        links.append((label, url))
         return f'@@LINK{len(links) - 1}@@'
-    text = re.sub(r'\[([^]]+)\]\((https?://[^)]+|mailto:[^)]+)\)', keep_link, text)
+    text = re.sub(r'\[([^]]+)\]\((https?://[^)]+|mailto:[^)]+|(?:\.\./)?[^():/]+(?:/[^():]+)?)\)', keep_link, text)
     text = escape(text)
     text = re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', text)
     text = re.sub(r'`([^`]+)`', r'<font color="#7a5c18">\1</font>', text)
@@ -111,7 +143,10 @@ def inline(text: str) -> str:
 def convert(md_path: str, pdf_path: str):
     """渲染转换。参数只允许来自 _target_paths() 的白名单解析结果，
     不应由命令行等外部输入直接提供。"""
-    lines = open(md_path, encoding='utf-8').read().splitlines()
+    with open(md_path, encoding='utf-8') as source:
+        lines = source.read().splitlines()
+    short_name = os.path.splitext(os.path.basename(md_path))[0]
+    title = next((line[2:] for line in lines if line.startswith('# ')), short_name)
     story = []
     i = 0
     first_title = True
@@ -155,15 +190,17 @@ def convert(md_path: str, pdf_path: str):
                     r = r + [''] * (ncol - len(r))
                     st = styles['cellHead'] if ri == 0 else styles['cell']
                     data.append([Paragraph(inline(c), st) for c in r])
-                avail = A4[0] - 4 * cm
-                t = Table(data, colWidths=[avail / ncol] * ncol, repeatRows=1)
+                avail = A4[0] - 4 * cm - 12  # page margins and frame padding
+                weights = _COLUMN_WEIGHTS.get(tuple(rows[0]), (1,) * ncol)
+                widths = [avail * weight / sum(weights) for weight in weights]
+                t = Table(data, colWidths=widths, repeatRows=1)
                 t.setStyle(TableStyle([
                     ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1a3a2a')),
-                    ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cccccc')),
+                    ('LINEBELOW', (0, 1), (-1, -1), 0.35, colors.HexColor('#d7d6ca')),
                     ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#f5f2ea')]),
-                    ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
-                    ('TOPPADDING', (0, 0), (-1, -1), 4),
-                    ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+                    ('VALIGN', (0, 0), (-1, -1), 'TOP'),
+                    ('TOPPADDING', (0, 0), (-1, -1), 3),
+                    ('BOTTOMPADDING', (0, 0), (-1, -1), 3),
                 ]))
                 story.append(Spacer(1, 4))
                 story.append(t)
@@ -201,11 +238,23 @@ def convert(md_path: str, pdf_path: str):
         story.append(Paragraph(inline(line.strip()), styles['body']))
         i += 1
 
+    def draw_footer(canvas, doc):
+        canvas.saveState()
+        margin = doc.leftMargin + 6
+        canvas.setStrokeColor(colors.HexColor('#bdc9bd'))
+        canvas.setLineWidth(0.45)
+        canvas.line(margin, 44, A4[0] - margin, 44)
+        canvas.setFillColor(colors.HexColor('#375543'))
+        canvas.setFont(FONT, 8.5)
+        canvas.drawString(margin, 29, 'BreedMuseum   /   ' + short_name)
+        canvas.drawRightString(A4[0] - margin, 29, f'{doc.page:02d}')
+        canvas.restoreState()
+
     doc = SimpleDocTemplate(pdf_path, pagesize=A4,
                             leftMargin=2 * cm, rightMargin=2 * cm,
                             topMargin=2 * cm, bottomMargin=2 * cm,
-                            title=md_path.split('/')[-1])
-    doc.build(story)
+                            title=title, author='中国地方畜禽品种数字博物馆', invariant=1)
+    doc.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer)
     print(f'已生成: {pdf_path}')
 
 

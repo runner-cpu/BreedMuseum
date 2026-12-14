@@ -1,6 +1,6 @@
 import type { Breed } from './breeds';
-import { NATIONAL_PROTECTED_BREED_NAMES } from './nationalProtectionList';
-import { getBreedSource, type BreedSource } from './breedSources';
+import { NATIONAL_PROTECTED_BEE_NAMES, NATIONAL_PROTECTED_BREED_NAMES } from './nationalProtectionList';
+import { breedSources, getBreedSource, type BreedSource } from './breedSources';
 import { breedImageOverrides } from './breedImageOverrides';
 import ml2024Entries from './ml2024Entries.json';
 
@@ -95,12 +95,14 @@ const verifiedAdditionNames = new Set([
   '吉林梅花鹿',
 ]);
 
+const protectedBeeNames = new Set<string>(NATIONAL_PROTECTED_BEE_NAMES);
 const protectedNames = new Set<string>(NATIONAL_PROTECTED_BREED_NAMES);
 
 export function getBreedMetadata(breed: Breed): BreedMetadata {
   const override = metadataOverrides[breed.name];
   const officialName = override?.officialName ?? breed.name;
-  const listed = protectedNames.has(officialName);
+  const listed = (breed.category === '蜂' ? protectedBeeNames : protectedNames).has(officialName);
+  const recordDate = ml2024Names.has(breed.name) ? '2026-10-07' : '2026-09-27';
   const recordSourceIds =
     override?.sourceIds ??
     (ml2024Names.has(breed.name)
@@ -121,7 +123,7 @@ export function getBreedMetadata(breed: Breed): BreedMetadata {
       ? 'national-list'
       : (override?.protectionStatus ?? 'unverified'),
     sourceIds,
-    verifiedAt: override?.verifiedAt ?? (ml2024Names.has(breed.name) ? '2026-10-07' : '2026-09-27'),
+    verifiedAt: override?.verifiedAt ?? (listed && breed.category === '蜂' ? breedSources['moa-notice-940'].verifiedAt : recordDate),
     legacyIds: override?.legacyIds,
     imageSource: imageCredit
       ? `${imageCredit.author} · ${imageCredit.license}`
@@ -129,11 +131,15 @@ export function getBreedMetadata(breed: Breed): BreedMetadata {
     imageRights: imageCredit
       ? 'verified'
       : (override?.imageRights ?? (breed.image === '/brand/breed-placeholder.svg' ? 'project-svg' : 'unverified')),
-    metricBasis:
-      breed.image === '/brand/breed-placeholder.svg'
-        ? 'not-available'
-        : 'editorial-normalized',
+    metricBasis: Object.values(breed.radar).some(value => value !== null)
+      ? 'editorial-normalized'
+      : 'not-available',
   };
+}
+
+/** 名录增量条目的三个叙事字段为模板说明，不作为事实参与检索、展示或导出。 */
+export function hasProfileText(breed: Breed): boolean {
+  return !ml2024Names.has(breed.name);
 }
 
 export { getBreedSource };

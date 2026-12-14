@@ -1,6 +1,6 @@
 /**
  * Lightweight catalog vocabularies used by the shell and filters. Keeping
- * these values separate from the full 701-record collection prevents the
+ * these values separate from the full collection prevents the
  * application shell from downloading the complete data module on first paint.
  */
 export type EndangeredLevel = '普通' | '易危' | '濒危' | '极危' | '待核验';

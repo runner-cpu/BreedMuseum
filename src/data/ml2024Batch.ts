@@ -1,4 +1,5 @@
 import type { Breed } from './breeds';
+import { PROVINCE_REFERENCE_POINTS } from './provinceReferencePoints';
 import { categoryForSpecies } from './speciesCategory';
 import rawEntries from './ml2024Entries.json';
 
@@ -13,18 +14,6 @@ import rawEntries from './ml2024Entries.json';
  * 消费方须经 hasVerifiedCoordinates 判定）。
  */
 type MlEntry = [string, string, number, string | null, string];
-
-const PROV_CAPITALS: Record<string, [number, number]> = {
-  黑龙江: [126.6, 45.8], 吉林: [125.3, 43.9], 辽宁: [123.4, 41.8], 内蒙古: [111.7, 40.8],
-  北京: [116.4, 39.9], 天津: [117.2, 39.1], 河北: [114.5, 38.0], 山西: [112.6, 37.9],
-  陕西: [108.9, 34.3], 甘肃: [103.8, 36.1], 青海: [101.8, 36.6], 宁夏: [106.2, 38.5],
-  新疆: [87.6, 43.8], 西藏: [91.1, 29.7], 四川: [104.1, 30.7], 重庆: [106.6, 29.6],
-  贵州: [106.7, 26.6], 云南: [102.7, 25.0], 山东: [117.0, 36.7], 江苏: [120.2, 30.3],
-  安徽: [117.3, 31.9], 浙江: [120.2, 30.3], 江西: [115.9, 28.7], 福建: [119.3, 26.1],
-  上海: [121.5, 31.2], 台湾: [121.5, 25.0], 河南: [113.6, 34.7], 湖北: [114.3, 30.6],
-  湖南: [113.0, 28.2], 广东: [113.3, 23.1], 广西: [108.3, 22.8], 海南: [110.3, 20.0],
-  香港: [114.2, 22.3], 澳门: [113.5, 22.2],
-};
 
 const SUBTYPE_TEXT: Record<number, string> = {
   0: '地方品种',
@@ -72,7 +61,7 @@ const expandEntry = (entry: (string | number | null)[]): Breed => {
   const [name, englishName, code, province, species] = entry as MlEntry;
   const subtype = SUBTYPE_TEXT[code] ?? '名录条目';
   const provinceText = province ?? '待核验';
-  const [lng, lat] = province ? PROV_CAPITALS[province] ?? [0, 0] : [0, 0];
+  const [lng, lat] = province ? PROVINCE_REFERENCE_POINTS[province] ?? [0, 0] : [0, 0];
   const seed = hash32(String(englishName));
   const provinceClause = province ? `，相关产区指向${province}` : '';
   const story = STORY[seed % STORY.length](name, subtype, provinceClause);

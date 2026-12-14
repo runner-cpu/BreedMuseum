@@ -6,9 +6,10 @@ import { pathToFileURL } from 'node:url';
 export function createTasks(includeAll = false) {
   const tasks = [
     ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.check.json', '--noEmit'],
+    ['node_modules/typescript/bin/tsc', '-p', 'tsconfig.node.json', '--noEmit'],
     ['node_modules/@biomejs/biome/bin/biome', 'lint'],
     ['node_modules/vitest/vitest.mjs', 'run'],
-    ['--test', 'tasks/__tests__/prepare-pages.node-test.mjs'],
+    ['--test', 'tasks/__tests__/check-all.node-test.mjs', 'tasks/__tests__/prepare-pages.node-test.mjs'],
     ['tasks/sync-data-docs.mjs', '--check'],
     ['node_modules/vite/bin/vite.js', 'build'],
     ['tasks/check-bundle-size.mjs'],

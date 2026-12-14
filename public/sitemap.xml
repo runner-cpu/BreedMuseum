@@ -1,14 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://runner-cpu.github.io/BreedMuseum/</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/explore</loc><changefreq>monthly</changefreq></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/encyclopedia</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/dashboard</loc></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/compare</loc></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/arcade</loc></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/arcade/find-home</loc></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/arcade/identify</loc></url>
-  <url><loc>https://runner-cpu.github.io/BreedMuseum/#/arcade/quiz</loc></url>
   <url><loc>https://runner-cpu.github.io/BreedMuseum/audit/</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://runner-cpu.github.io/BreedMuseum/privacy.html</loc><changefreq>yearly</changefreq></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/classroom.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/pig.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/cattle.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/sheep-goat.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/chicken.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/duck.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/goose.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/horse.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/donkey.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/camel.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/rabbit.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/pigeon.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/deer.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/bee.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/special.html</loc></url>
+  <url><loc>https://runner-cpu.github.io/BreedMuseum/catalog/other.html</loc></url>
 </urlset>

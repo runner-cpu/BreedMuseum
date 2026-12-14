@@ -3,28 +3,27 @@
  * facts independent of the 1186-record module prevents the first paint from
  * importing the complete collection just to render a footer statistic.
  *
- * 落点口径：`mappable` = 运行时记录中同时具备已核验省份与已核验坐标的数量；
- * 2D 光图只渲染这些记录，哨兵坐标（0,0）与“待核验”省份不落点。
+ * `mappable` 按省份与非哨兵坐标计数，包含省会代理坐标。
+ * 访客地图使用 visibleMappable，不包含仅有省份的增量记录。
  */
 export const COLLECTION_VERSION = '2026-09-27';
 
 export const COLLECTION_SUMMARY = {
   total: 1186,
   /**
-   * 访客可浏览的馆藏：指向真实图片、且未被占位图过滤掉的记录。
-   * 地图、百科、看板与页脚都只统计这一口径，避免把“未经图片核验的条目”
-   * 包装成已可浏览的展品（与 `visibleBreeds.ts` 同一判定）。
+   * 有图口径只检查记录包含非占位图片地址，不确认网络可用性或授权。
+   * 地图、百科默认图鉴、看板的有图统计使用这一口径（与 `visibleBreeds.ts` 同一判定）。
    * 由 `collectionSummary.test.ts` 与运行时 `visibleBreeds` 逐项比对，防止漂移。
    */
   visibleTotal: 667,
-  /** 可浏览记录覆盖的省级行政区数（全馆藏为 31，含仅有名录条目的省份） */
+  /** 有图记录覆盖的省级行政区数（全馆藏为 31，含仅有名录条目的省份） */
   visibleProvinces: 30,
-  /** 可浏览记录覆盖的类别数（全馆藏为 15，蜂暂无可用图片） */
+  /** 有图记录覆盖的类别数（全馆藏为 15，蜂暂无可用图片） */
   visibleCategories: 14,
   /**
-   * 地图实际渲染的落点：可浏览记录全部都有已核验坐标，
+   * 地图实际渲染的落点：有图记录都有省份和非哨兵坐标，
    * 按 0.14 半径聚合后得到的产区簇数量。
-   * 全馆藏口径是 1062 条 / 217 簇，但地图只画带图记录，文案不能再用那个数。
+   * 全馆中有 1062 条使用非哨兵坐标（含省会参考点），地图只画有图记录。
    */
   visibleMappable: 667,
   visibleClusters: 202,
@@ -36,11 +35,11 @@ export const COLLECTION_SUMMARY = {
   qinghai: 28,
   /** 西藏地方品种数 */
   xizang: 38,
-  /** 青藏高原口径下收录于农业农村部第940号公告的品种数（青海7 + 西藏6） */
-  plateauNationalProtected: 13,
+  /** 青藏高原口径下收录于农业农村部第940号公告的品种数（青海7 + 西藏7，含西藏中蜂） */
+  plateauNationalProtected: 14,
   editorialEndangered: 82,
-  nationalProtectedMatches: 271,
-  /** 光图可落点记录数（省份与坐标均已核验） */
+  nationalProtectedMatches: 283,
+  /** 有省份与非哨兵坐标的记录数（含省会代理坐标） */
   mappable: 1062,
   /** 产区待核验、暂不落点也不参与省份统计的记录数 */
   unverifiedProvince: 124,
@@ -56,9 +55,9 @@ export const COLLECTION_SUMMARY = {
  */
 export const QUALITY_SUMMARY = {
   /** Vitest 用例数（`npx vitest run` 的实际总数） */
-  unitTests: 162,
-  /** Playwright 用例数；每个用例在桌面/移动两个 project 各跑一次，合计 70 项运行 */
-  e2eTests: 35,
+  unitTests: 184,
+  /** Playwright 用例数；每个用例在桌面/移动两个 project 各跑一次，含按设备条件跳过的用例 */
+  e2eTests: 54,
   auditChecks: 11,
   workflows: 2,
   dataVersion: COLLECTION_VERSION,

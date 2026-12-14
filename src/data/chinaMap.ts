@@ -42,3 +42,5 @@ export function projectCoordinate(lon: number, lat: number): { x: number; y: num
   const y = (54 - lat) / (54 - 18) * mapViewBox.height;
   return { x, y };
 }
+export const simpleProvinceName = (name: string): string =>
+  name.replace(/省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区/g, '');

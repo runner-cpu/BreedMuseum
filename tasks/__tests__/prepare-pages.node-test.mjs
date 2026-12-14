@@ -6,6 +6,9 @@ import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  AUDIT_INDEX_HTML,
+  CURRENT_AUDIT_MARKDOWN,
+  CURRENT_AUDIT_PDF,
   AUDIT_REPORT_HTML,
   AUDIT_REPORT_MARKDOWN,
   BREED_IMAGE_INDEX_CSV,
@@ -45,7 +48,17 @@ test('prepares the public audit report and GitHub Pages metadata', async () => {
     'utf8',
   );
   await writeFile(path.join(root, 'docs', AUDIT_REPORT_MARKDOWN), '# audit', 'utf8');
+  const auditIndex = '<a href="2026-10.html">archive</a><a href="2026-12.md">current</a><a href="2026-12.pdf">pdf</a>';
+  const pdf = Buffer.from('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n%%EOF', 'latin1');
+  await writeFile(path.join(root, 'docs', AUDIT_INDEX_HTML), auditIndex);
+  await writeFile(path.join(root, 'docs', CURRENT_AUDIT_PDF), pdf);
+  await writeFile(path.join(root, 'docs', CURRENT_AUDIT_MARKDOWN), '# December');
   await writeFile(path.join(root, 'docs', BREED_IMAGE_INDEX_CSV), '品种ID,名称\n fixture-breed,夹具品种', 'utf8');
+  const catalog = path.join(root, 'dist', 'catalog');
+  await mkdir(catalog);
+  await writeFile(path.join(catalog, 'index.html'), '<a href="classroom.html">lesson</a><a href="records.json">index</a>');
+  await writeFile(path.join(catalog, 'classroom.html'), '<a href="../#/compare">compare</a>');
+  await writeFile(path.join(catalog, 'records.json'), '{"records":[]}');
   await createBrandFixture(root, true);
 
   const result = spawnSync(process.execPath, [scriptPath, '--root', root], {
@@ -55,6 +68,12 @@ test('prepares the public audit report and GitHub Pages metadata', async () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(
     await readFile(path.join(root, 'dist', 'audit', 'index.html'), 'utf8'),
+    auditIndex,
+  );
+  assert.deepEqual(await readFile(path.join(root, 'dist', 'audit', '2026-12.pdf')), pdf);
+  assert.equal(await readFile(path.join(root, 'dist', 'audit', '2026-12.md'), 'utf8'), '# December');
+  assert.equal(
+    await readFile(path.join(root, 'dist', 'audit', '2026-10.html'), 'utf8'),
     '<main>audit<img src="../public/brand/museum-mark.svg"></main>',
   );
   assert.equal(
@@ -72,6 +91,18 @@ test('prepares the public audit report and GitHub Pages metadata', async () => {
     );
   }
   assert.equal(await readFile(path.join(root, 'dist', '.nojekyll'), 'utf8'), '');
+
+  await writeFile(path.join(catalog, 'index.html'), '<a href="missing-category.html">broken link</a>');
+  const broken = spawnSync(process.execPath, [scriptPath, '--root', root], { encoding: 'utf8' });
+  assert.notEqual(broken.status, 0);
+  assert.match(broken.stderr, /missing-category\.html/);
+
+  // A previous successful build must not mask a missing or empty source PDF.
+  await writeFile(path.join(catalog, 'index.html'), '<a href="records.json">index</a>');
+  await writeFile(path.join(root, 'docs', CURRENT_AUDIT_PDF), '');
+  const missingPdf = spawnSync(process.execPath, [scriptPath, '--root', root], { encoding: 'utf8' });
+  assert.notEqual(missingPdf.status, 0);
+  assert.ok(missingPdf.stderr.includes(CURRENT_AUDIT_PDF));
 });
 
 test('fails when the production build is incomplete instead of publishing partial Pages output', async () => {

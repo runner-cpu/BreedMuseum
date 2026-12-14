@@ -14,6 +14,18 @@ describe('safe storage helpers', () => {
     getItem.mockRestore();
   });
 
+  it('falls back even when the browser denies access to the storage object itself', () => {
+    const denied = vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('Storage disabled', 'SecurityError');
+    });
+    try {
+      expect(readStoredEnum('museum_lang', ['zh', 'en'], 'zh')).toBe('zh');
+      expect(() => writeStoredValue('museum_theme', 'dark')).not.toThrow();
+    } finally {
+      denied.mockRestore();
+    }
+  });
+
   it('swallows write failures instead of breaking settings changes', () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('blocked');

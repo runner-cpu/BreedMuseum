@@ -1,114 +1,120 @@
-/*
- * 首页专用样式：序厅聚光英雄区 + 金色标题行。
- * 首页卡片网格、便当盒与画廊的布局都在各自组件内用 Tailwind 表达，
- * 这里只保留无法用工具类稳定描述的遮罩与渐变。
- */
-
-.spotlight-hero {
-  isolation: isolate;
-  contain: layout paint;
+/* 首页沿用馆藏主题色。色阶、图片降级与导航由组件共享。 */
+.foyer {
+  --ink: #173b2c;
+  --paper: #fbf7ef;
+  background: var(--stage);
+  color: var(--stage-fg);
+  min-height: 100%;
+}
+.dark .foyer { --ink: #f4ead2; --paper: #101a2a; }
+.foyer-content { width: min(90%, 82rem); margin-inline: auto; padding-bottom: 4rem; }
+.foyer-hero { display: grid; grid-template-columns: 46fr 54fr; align-items: center; column-gap: 4%; padding-block: clamp(2.25rem, 4.3vw, 4.75rem); }
+.foyer-intro { min-width: 0; }
+.foyer-kicker { display: flex; align-items: center; gap: .9rem; color: var(--stage-gold); font-size: .875rem; letter-spacing: .12em; font-weight: 600; }
+.foyer-kicker::before { content: ''; width: 2rem; height: 2px; background: currentColor; }
+.foyer h1 { margin: 1.3rem 0 1.5rem; color: var(--ink); font-size: clamp(2.8rem, 4.7vw, 4.75rem); line-height: 1.24; letter-spacing: .015em; }
+.foyer h1 span { display: block; }
+.foyer h1:lang(en) { font-size: clamp(2.4rem, 3.65vw, 3.6rem); line-height: 1.1; letter-spacing: -.035em; }
+.foyer-description { max-width: 32rem; margin-block: 1rem 1.8rem; line-height: 1.85; color: var(--stage-muted); }
+.foyer form { display: flex; align-items: center; max-width: 31rem; padding: .34rem .34rem .34rem 1rem; border: 1px solid var(--stage-border); border-radius: .65rem; color: var(--stage-muted); background: var(--stage-panel); box-shadow: 0 4px 10px rgb(41 30 7 / .03); }
+.foyer form:focus-within { outline: 2px solid var(--stage-gold); outline-offset: 3px; }
+.foyer input { flex: 1; min-width: 0; background: transparent; color: var(--stage-fg); padding: .55rem .75rem; outline: none; }
+.foyer input::placeholder { color: var(--stage-muted); font-size: .9rem; }
+.foyer form button { background: var(--ink); color: var(--paper); min-height: 2.8rem; padding-inline: 1.5rem; font-weight: 600; border-radius: .44rem; }
+.foyer form button:hover { background: var(--stage-gold); }
+.foyer-shortcuts { margin-top: .9rem; display: flex; gap: .15rem 2rem; flex-wrap: wrap; }
+.foyer-shortcuts :is(button, a), .foyer-heading a, .foyer-province a { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.75rem; font-size: .9rem; font-weight: 500; color: var(--stage-gold); }
+.foyer-shortcuts button { color: var(--ink); font-weight: 600; }
+.foyer-shortcuts :is(button, a):hover, .foyer-heading a:hover, .foyer-province a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.foyer-atlas { position: relative; min-width: 0; color: var(--stage-muted); }
+.foyer-atlas::before { content: ''; position: absolute; inset: -3% -5%; background-image: linear-gradient(to right, var(--stage-border) 1px, transparent 1px), linear-gradient(var(--stage-border) 1px, transparent 1px); background-size: 7.692% 9.09%; pointer-events: none; mask-image: radial-gradient(ellipse, black 30%, transparent 77%); opacity: .6; }
+.foyer-atlas svg[role=group] { position: relative; width: 100%; max-height: 36rem; display: block; }
+.foyer-atlas svg[role=group] path { stroke: var(--stage-panel); stroke-width: 1.75; stroke-linejoin: round; cursor: pointer; fill-opacity: .82; transition: fill-opacity .18s, stroke .18s, stroke-width .18s; }
+.foyer-atlas svg[role=group] path.is-current { fill-opacity: 1; stroke: var(--ink); stroke-width: 3.6; }
+.foyer-light { display: none; }
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  .foyer-light { display: block; opacity: 0; filter: saturate(1.55) brightness(1.12); transition: opacity .18s; }
+  #foyer-provinces:hover + .foyer-light { opacity: 1; }
+}
+.foyer-atlas svg[role=group] path.is-empty { cursor: default; stroke: var(--stage-border); stroke-width: 1; }
+.foyer-atlas figcaption { position: absolute; z-index: 1; top: 1%; left: 2%; display: grid; gap: .7rem; color: var(--stage-muted); font-size: .9rem; font-weight: 500; pointer-events: none; }
+.foyer-region-count { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.foyer-region-count i { width: .8rem; height: .8rem; border-radius: 50%; }
+.foyer-province { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; position: absolute; bottom: 1%; left: 2%; max-width: 49%; }
+.foyer-province select { min-width: 0; max-width: 100%; min-height: 2.75rem; padding: .4rem .5rem; font-size: .9rem; font-weight: 500; background-color: var(--stage-panel); border: 1px solid var(--stage-border); border-radius: .5rem; color: var(--ink); }
+.foyer-section { border-top: 1px solid var(--stage-border); padding-block: clamp(2rem, 4vw, 3.5rem); }
+.foyer h2, .foyer h3, .foyer-numbers strong { font-family: 'Source Han Serif CN', 'Noto Serif SC', SimSun, Georgia, serif; color: var(--ink); }
+.foyer h2 { font-size: clamp(1.4rem, 2.1vw, 2rem); line-height: 1.35; }
+.foyer h3 { font-size: 1.2rem; line-height: 1.5; margin-block: .7rem .22rem; }
+.foyer-heading { display: flex; align-items: center; gap: 1rem; justify-content: space-between; margin-bottom: 1.35rem; }
+.foyer-stats { padding-top: 2rem; }
+.foyer-numbers { display: grid; grid-template-columns: repeat(4, 1fr); }
+.foyer-numbers a { display: grid; justify-items: start; align-content: start; gap: .5rem; border-left: 1px solid var(--stage-border); padding-inline: 3vw 1rem; color: var(--stage-muted); font-size: .925rem; }
+.foyer-numbers a:first-child { border: 0; padding-left: 0; }
+.foyer-numbers strong { font-size: clamp(2.4rem, 3.75vw, 3.85rem); font-weight: 500; line-height: 1.1; font-variant-numeric: lining-nums tabular-nums; }
+.foyer a:hover :is(strong,h3) { color: var(--stage-gold); }
+.foyer-arrows { display: flex; gap: .6rem; }
+.foyer-arrows button { display: grid; place-items: center; border-radius: 50%; width: 2.75rem; height: 2.75rem; border: 1px solid var(--stage-border); }
+.foyer-arrows button:disabled { opacity: .4; }
+.foyer-arrows button:enabled:hover { background-color: var(--stage-soft); }
+.foyer-rail { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--stage-border) transparent; }
+.foyer-rail a { flex: 0 0 max(14rem, calc(25% - .75rem)); scroll-snap-align: start; outline-offset: -3px; }
+.foyer-section p { color: var(--stage-muted); font-size: .925rem; line-height: 1.8; }
+.foyer-categories, .foyer-entries { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: 2rem; }
+.foyer-categories a { display: flex; align-items: center; padding-block: 1.1rem; gap: .7rem; border-bottom: 1px solid var(--stage-border); }
+.foyer-categories :is(svg, span), .foyer-entries svg { color: var(--stage-gold); flex-shrink: 0; }
+.foyer-categories span { margin-left: auto; font-size: .825rem; font-variant-numeric: tabular-nums; }
+.foyer-categories a:hover { color: var(--stage-gold); border-color: currentColor; }
+.foyer-entries { margin-top: 1.75rem; }
+.foyer-entries a { position: relative; padding: .75rem 0; }
+.foyer-entries svg:last-child { position: absolute; top: 1rem; right: .3rem; }
+.foyer-about { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
+.foyer-about p { max-width: 70ch; margin-bottom: .75rem; }
+/* 让桌面首屏的地图和馆藏数字一起可见，窄屏继续保持纵向阅读。 */
+@media (min-width: 1101px) {
+  .foyer-hero { padding-block: clamp(1.5rem, 3.5vh, 4.75rem); }
+  .foyer-atlas svg[role=group] { max-height: clamp(25rem, 55vh, 36rem); }
+}
+@media (min-width: 1101px) and (max-height: 800px) {
+  .foyer-stats { padding-top: 1rem; }
+  .foyer-stats .foyer-heading { margin-bottom: .75rem; }
+}
+@media (max-width: 1100px) {
+  .foyer-categories, .foyer-entries { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .foyer-province { position: relative; max-width: none; left: 0; justify-content: center; }
+}
+@media (max-width: 850px) {
+  .foyer-hero { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
+  .foyer-intro, .foyer-atlas { margin-inline: auto; width: min(100%, 34rem); }
+  .foyer h1 { font-size: clamp(2rem, 9.9vw, 3.15rem); margin-block: 1rem; }
+  .foyer h1:lang(en) { font-size: clamp(1.8rem, 7.8vw, 2.8rem); }
+  .foyer-description { font-size: .925rem; margin-block: .75rem 1.2rem; }
+  .foyer form { max-width: none; }
+  .foyer form button { padding-inline: 1rem; }
+  .foyer-shortcuts { gap: 0 1.2rem; margin-top: .5rem; }
+  .foyer-atlas figcaption { position: relative; left: 0; top: 0; display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; justify-content: space-between; margin-bottom: .85rem; font-size: .825rem; }
+  .foyer-province { margin-top: .65rem; justify-content: flex-start; }
+  .foyer-about { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .foyer-hero { padding-block: 1.5rem; gap: 1rem; }
+  .foyer-numbers, .foyer-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1.35rem; }
+  .foyer-numbers a:nth-child(odd) { border: 0; padding-left: 0; }
+  .foyer-categories { gap: .1rem .86rem; font-size: .875rem; }
+  .foyer-categories a { gap: .35rem; overflow-wrap: anywhere; }
+  .foyer-entries { grid-template-columns: 1fr; }
+  .foyer-entries a { display: grid; grid-template-columns: 1.75rem 1fr auto; column-gap: .6rem; align-items: center; padding-block: 1rem; }
+  .foyer-entries h3 { margin: 0; }
+  .foyer-entries p { grid-column: 2; }
+  .foyer-entries svg:last-child { position: static; grid-column: 3; grid-row: 1; }
+  .foyer-heading { flex-wrap: wrap; gap: .5rem; }
 }
 
-/* 首页夜空叠加层：午夜藏蓝 + 一点紫/青极光 + 向下压暗，避免星星直接怼在正文后面。 */
-.home-night-vignette {
-  background:
-    radial-gradient(ellipse at 50% -10%, rgb(50 74 128 / 0.36), transparent 58%),
-    radial-gradient(ellipse at 12% 68%, rgb(90 70 160 / 0.12), transparent 40%),
-    linear-gradient(180deg, rgb(10 10 26 / 0.42), rgb(10 10 26 / 0.7) 55%, rgb(8 8 20 / 0.94));
-}
-
-/* 首页标题第二行的青铜金：渐变只作用于整行文字，逐字 span 继承透明色。
-   `textClassName` 直接落在 `.scroll-float-text` 上，而不是它的祖先，
-   因此这里必须用复合选择器；写成后代选择器时金色渐变不会生效。 */
-.scroll-float-text.hero-title-gold {
-  background-image: linear-gradient(92deg, #b8873f, #f2ddb0 48%, #b8873f);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.55));
-}
-
-.spotlight-hero::after {
-  content: '';
-  position: absolute;
-  inset: 1.25rem;
-  z-index: 1;
-  pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--museum-fg) 13%, transparent);
-  border-radius: 1.25rem;
-  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 86%, transparent);
-}
-
-.spotlight-hero-copy {
-  z-index: 3;
-  isolation: isolate;
-}
-
-/* 标题下方的径向底色：让标题与描述始终压在一个柔和的暗场上，
-   不会因为底图恰好在这里变亮而失去对比。 */
-.spotlight-hero-copy::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  width: min(38rem, 90vw);
-  height: min(25rem, 62vw);
-  border-radius: 50%;
-  background: radial-gradient(ellipse, rgb(8 19 14 / 0.78) 0%, rgb(8 19 14 / 0.42) 47%, transparent 74%);
-  filter: blur(8px);
-  opacity: 0.92;
-}
-
-.spotlight-reveal {
-  z-index: 0;
-  will-change: transform;
-  -webkit-mask-image: radial-gradient(circle 320px at var(--mx, 50%) var(--my, 50%), #000 0%, rgb(0 0 0 / 0.4) 55%, transparent 80%);
-  mask-image: radial-gradient(circle 320px at var(--mx, 50%) var(--my, 50%), #000 0%, rgb(0 0 0 / 0.4) 55%, transparent 80%);
-}
-
-@media (pointer: coarse) {
-  .spotlight-reveal {
-    -webkit-mask-image: none;
-    mask-image: none;
-    opacity: 0.62;
-  }
-
-  .spotlight-hero::after { inset: 0.75rem; }
-}
-
-@media (max-width: 767px) {
-  .spotlight-hero { min-height: 36rem; }
-
-  .spotlight-hero-copy {
-    justify-content: flex-start;
-    padding-top: 7.4rem;
-  }
-
-  .spotlight-hero-copy::before {
-    width: 34rem;
-    height: 24rem;
-    top: 7rem;
-  }
-
-  .spotlight-hero form { margin-top: 1.5rem; }
-
-  .spotlight-hero > div:last-of-type {
-    bottom: 1.3rem;
-    left: 1.2rem;
-    right: 1.2rem;
-    max-width: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spotlight-hero::after { mask-image: none; }
-  /*
-   * 减动效时指针不会移动，聚光遮罩会一直停在默认的 50%/50%，
-   * 观众只能看到地图中间一小块金色。这里直接取消遮罩并降低不透明度，
-   * 让整幅金色版图可读——与「不依赖指针移动也能读到完整版图」的设计意图一致。
-   */
-  .spotlight-reveal {
-    -webkit-mask-image: none;
-    mask-image: none;
-    opacity: 0.72;
-  }
+@media (max-width: 425px) {
+  .foyer h1:lang(en) { font-size: clamp(1.44rem, 7.1vw, 1.8rem); }
+  .foyer-kicker { font-size: .78rem; letter-spacing: .06em; }
+  .foyer-description { line-height: 1.6; white-space: pre-line; }
+  .foyer input::placeholder { font-size: .825rem; }
+  .foyer form { padding-left: .6rem; }
+  .foyer form button { padding-inline: .8rem; }
 }

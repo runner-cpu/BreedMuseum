@@ -5,9 +5,11 @@ export function summarizeBreeds(items, resolveMetadata = () => ({ protectionStat
   const count = field => items.reduce((counts, item) => { counts[item[field]] = (counts[item[field]] ?? 0) + 1; return counts; }, {});
   // “待核验”是产区未核验哨兵，不是行政区名：不计入覆盖省份数
   const realProvinces = items.map(b => b.province).filter(p => p !== '待核验');
+  const listed = items.filter(b => resolveMetadata(b).protectionStatus === 'national-list');
+  const protectedBeeCount = listed.filter(b => b.category === '蜂').length;
   return { total: items.length, uniqueIds: new Set(items.map(b => b.id)).size, uniqueNames: new Set(items.map(b => b.name)).size,
     provinceCount: new Set(realProvinces).size, categoryCounts: count('category'), endangeredCounts: count('endangered'), provinceCounts: count('province'),
-    nationalProtectionCount: items.filter(b => resolveMetadata(b).protectionStatus === 'national-list').length,
+    nationalProtectionCount: listed.length, protectedBeeCount, protectedLivestockCount: listed.length - protectedBeeCount,
     placeholderCount: items.filter(b => b.image === '/brand/breed-placeholder.svg').length };
 }
 export function replaceGeneratedSection(text, name, replacement) {
@@ -64,18 +66,28 @@ export function formatImageIndexCsv(rows, eol = '\r\n', withBom = true) {
 }
 function summaryMarkdown(s) {
   const rows = Object.entries(s.categoryCounts).sort((a,b) => b[1]-a[1]).map(([key, count]) => '| ' + key + ' | ' + count + ' |').join('\n');
-  return ['数据版本：2026-09-27；统计日期：2026-10-02；口径：运行时归一化后的 breeds 数组。', '',
+  return ['基础数据版本 2026-09-27。2026-12-13 按运行时归一化记录统计，含蜂类保护名录补核。', '',
     '| 指标 | 实测值 |', '| --- | --- |', '| 馆藏条目 | ' + s.total + ' |', '| 唯一 ID / 名称 | ' + s.uniqueIds + ' / ' + s.uniqueNames + ' |',
-    '| 覆盖省份 | ' + s.provinceCount + ' |', '| 分类 | ' + Object.keys(s.categoryCounts).length + ' |', '| 第 940 号公告畜禽名称匹配 | ' + s.nationalProtectionCount + ' / 271 |',
+    '| 覆盖省份 | ' + s.provinceCount + ' |', '| 分类 | ' + Object.keys(s.categoryCounts).length + ' |',
+    '| 第 940 号公告畜禽名称匹配 | ' + s.protectedLivestockCount + ' / 271 |',
+    '| 第 940 号公告蜂品种名称匹配 | ' + s.protectedBeeCount + ' / 12 |',
+    '| 全馆保护名录匹配合计 | ' + s.nationalProtectionCount + ' |',
     '| 项目 SVG 占位图 | ' + s.placeholderCount + ' |', '', '| 类别 | 条目数 |', '| --- | --- |', rows, '',
     '编辑濒危标签统计（非权威保护结论）：' + Object.entries(s.endangeredCounts).map(([k,v]) => k + ' ' + v).join('；') + '。'].join('\n');
 }
 export async function syncDataDocs(check = false) {
   const { withBreedData } = await import('./data-runtime.mjs');
-  return withBreedData(async ({ breeds, getBreedMetadata, protectedNames, auditBreedDataset }) => {
+  return withBreedData(async ({ breeds, getBreedMetadata, protectedNames, protectedBeeNames, auditBreedDataset }) => {
     const issues = auditBreedDataset(breeds, { resolveMetadata: getBreedMetadata });
-    const missing = protectedNames.filter(name => !breeds.some(b => getBreedMetadata(b).officialName === name));
-    if (issues.length || missing.length) throw new Error(JSON.stringify({ issues, missing }));
+    const listed = { livestock: new Set(), bees: new Set() };
+    for (const breed of breeds) {
+      const metadata = getBreedMetadata(breed);
+      if (metadata.protectionStatus !== 'national-list') continue;
+      listed[breed.category === '蜂' ? 'bees' : 'livestock'].add(metadata.officialName);
+    }
+    const missing = protectedNames.filter(name => !listed.livestock.has(name));
+    const missingBees = protectedBeeNames.filter(name => !listed.bees.has(name));
+    if (issues.length || missing.length || missingBees.length) throw new Error(JSON.stringify({ issues, missing, missingBees }));
     const summary = summarizeBreeds(breeds, getBreedMetadata);
     const pending = [];
     for (const file of ['README.md', 'docs/网站说明书.md', 'docs/品种数据手册.md']) {
@@ -91,7 +103,7 @@ export async function syncDataDocs(check = false) {
     const changed = pending.filter(([,old,next]) => old !== next);
     if (check && changed.length) throw new Error('Documents need synchronization: ' + changed.map(([p])=>p).join(', '));
     if (!check) for (const [p,,next] of changed) await writeFile(p, next, 'utf8');
-    console.log(JSON.stringify({ ...summary, missingProtectedNames: missing, auditIssues: issues.length, changedFiles: changed.map(([p])=>p) }, null, 2));
+    console.log(JSON.stringify({ ...summary, missingProtectedNames: missing, missingProtectedBees: missingBees, auditIssues: issues.length, changedFiles: changed.map(([p])=>p) }, null, 2));
     return summary;
   });
 }

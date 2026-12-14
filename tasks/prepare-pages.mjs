@@ -14,6 +14,9 @@ export const REQUIRED_BRAND_ASSETS = Object.freeze([
   'breed-placeholder.svg',
 ]);
 
+export const AUDIT_INDEX_HTML = '审计报告索引.html';
+export const CURRENT_AUDIT_MARKDOWN = '项目多维审计与优化报告-2026-12-13.md';
+export const CURRENT_AUDIT_PDF = CURRENT_AUDIT_MARKDOWN.replace(/\.md$/, '.pdf');
 export const AUDIT_REPORT_HTML = '项目全面审计与改进报告.html';
 export const AUDIT_REPORT_MARKDOWN = '项目全面审计与改进报告.md';
 /** Published under /audit/breed-images.csv and linked from privacy.html. */
@@ -183,7 +186,8 @@ async function verifySourceFiles(root) {
   const docs = path.join(resolvedRoot, 'docs');
   const brand = path.join(resolvedRoot, 'public', 'brand');
   await requireFiles(
-    [path.join(docs, AUDIT_REPORT_HTML), path.join(docs, AUDIT_REPORT_MARKDOWN), path.join(docs, BREED_IMAGE_INDEX_CSV)],
+    [AUDIT_INDEX_HTML, CURRENT_AUDIT_MARKDOWN, CURRENT_AUDIT_PDF, AUDIT_REPORT_HTML, AUDIT_REPORT_MARKDOWN, BREED_IMAGE_INDEX_CSV]
+      .map(name => path.join(docs, name)),
     'Pages source',
   );
   await requireFiles(
@@ -200,7 +204,8 @@ export async function verifyPagesOutput(root) {
   const audit = path.join(dist, 'audit');
   const publicBrand = path.join(dist, 'public', 'brand');
   await requireFiles(
-    [path.join(audit, 'index.html'), path.join(audit, AUDIT_REPORT_MARKDOWN), path.join(audit, BREED_IMAGE_INDEX_PUBLISHED_NAME)],
+    ['index.html', '2026-12.md', '2026-12.pdf', '2026-10.html', AUDIT_REPORT_MARKDOWN, BREED_IMAGE_INDEX_PUBLISHED_NAME]
+      .map(name => path.join(audit, name)),
     'Pages artifact',
   );
   const nojekyll = path.join(dist, '.nojekyll');
@@ -214,7 +219,13 @@ export async function verifyPagesOutput(root) {
     REQUIRED_BRAND_ASSETS.map((asset) => path.join(publicBrand, asset)),
     'Pages brand asset',
   );
+  const catalog = path.join(dist, 'catalog');
+  await requireFiles(['index.html', 'classroom.html', 'records.json'].map(name => path.join(catalog, name)), 'catalog asset');
+  for (const file of await directoryEntries(catalog)) {
+    if (file.isFile() && file.name.endsWith('.html')) await verifyHtmlReferences(path.join(catalog, file.name), resolvedRoot, 'catalog document');
+  }
   await verifyHtmlReferences(path.join(audit, 'index.html'), resolvedRoot, 'Pages artifact');
+  await verifyHtmlReferences(path.join(audit, '2026-10.html'), resolvedRoot, 'Pages archive');
   return { audit, publicBrand, nojekyll };
 }
 
@@ -229,7 +240,10 @@ export async function preparePages(root = process.cwd()) {
   await mkdir(auditDestination, { recursive: true });
   await mkdir(publicDestination, { recursive: true });
   await Promise.all([
-    copyFile(path.join(source.docs, AUDIT_REPORT_HTML), path.join(auditDestination, 'index.html')),
+    copyFile(path.join(source.docs, AUDIT_INDEX_HTML), path.join(auditDestination, 'index.html')),
+    copyFile(path.join(source.docs, CURRENT_AUDIT_MARKDOWN), path.join(auditDestination, '2026-12.md')),
+    copyFile(path.join(source.docs, CURRENT_AUDIT_PDF), path.join(auditDestination, '2026-12.pdf')),
+    copyFile(path.join(source.docs, AUDIT_REPORT_HTML), path.join(auditDestination, '2026-10.html')),
     copyFile(path.join(source.docs, AUDIT_REPORT_MARKDOWN), path.join(auditDestination, AUDIT_REPORT_MARKDOWN)),
     copyFile(path.join(source.docs, BREED_IMAGE_INDEX_CSV), path.join(auditDestination, BREED_IMAGE_INDEX_PUBLISHED_NAME)),
     cp(source.brand, path.join(publicDestination, 'brand'), { recursive: true, force: true }),
@@ -237,7 +251,7 @@ export async function preparePages(root = process.cwd()) {
   ]);
 
   const pages = await verifyPagesOutput(resolvedRoot);
-  console.log('GitHub Pages extras prepared: /audit/ (report + breed-images.csv), /public/brand/, .nojekyll');
+  console.log('GitHub Pages extras prepared: /audit/ (PDF, Markdown, breed-images.csv), /public/brand/, .nojekyll');
   return { ...build, ...pages };
 }
 

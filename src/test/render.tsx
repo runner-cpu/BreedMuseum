@@ -31,8 +31,6 @@ export function renderAppAt(path: string) {
 export function renderLayout(path = '/') {
   return renderWithProviders(
     <Layout
-      selectedCategory={null}
-      onSelectCategory={() => undefined}
       searchValue=""
       onSearchChange={() => undefined}
     >

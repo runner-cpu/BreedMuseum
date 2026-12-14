@@ -24,8 +24,8 @@ export interface RouteConfig {
  */
 export const routes: RouteConfig[] = [
   { path: '/', Component: lazy(() => import('./pages/LightMapPage')), meta: {
-    zh: { title: '首页序厅 · 中国地方畜禽品种数字博物馆', description: '馆藏 1,186 条地方畜禽品种记录，其中 667 条带图可浏览、1,062 条产区已核验；从序厅进入地图探索、品种百科与数据看板。' },
-    en: { title: 'Museum Foyer · China Local Livestock Digital Museum', description: '1,186 local livestock records, 667 with browsable images and 1,062 with verified production sites; enter the map, encyclopedia and dashboard from the foyer.' },
+    zh: { title: '首页序厅 · 中国地方畜禽品种数字博物馆', description: '检索 1,186 条地方畜禽品种记录，按省份浏览 667 条有图展品，查看产区地图、名录依据和品种对比。' },
+    en: { title: 'Museum Foyer · China Local Livestock Digital Museum', description: 'Search 1,186 records, explore 667 illustrated exhibits by province, check sources and compare breeds.' },
   } },
   { path: '/explore', Component: lazy(() => import('./pages/ExploreMapPage')), meta: {
     zh: { title: '地图探索 · 中国地方畜禽品种数字博物馆', description: '沿着省份、产区与类别浏览 667 条带图馆藏记录，聚成 202 个产区、覆盖 30 个省级行政区。' },
@@ -36,16 +36,16 @@ export const routes: RouteConfig[] = [
     en: { title: 'Explore the Map · China Local Livestock Digital Museum', description: 'Browse 667 illustrated records by province, production site and category, clustered into 202 sites across 30 provincial regions.' },
   } },
   { path: '/encyclopedia', Component: lazy(() => import('./pages/EncyclopediaPage')), meta: {
-    zh: { title: '品种百科 · 中国地方畜禽品种数字博物馆', description: '按名称、类别、省份与濒危等级检索 667 条带图馆藏记录，逐条标注来源与核验状态。' },
-    en: { title: 'Breed Encyclopedia · China Local Livestock Digital Museum', description: 'Search 667 illustrated collection records by name, category, province and conservation level, each with sources and verification status.' },
+    zh: { title: '品种百科 · 中国地方畜禽品种数字博物馆', description: '检索 1,186 条馆藏或浏览 667 条有图展品，按类别、省份和保护名录筛选，查看来源、对比与导出。' },
+    en: { title: 'Breed Encyclopedia · China Local Livestock Digital Museum', description: 'Search 1,186 records or browse 667 illustrated exhibits. Filter by category, province and protection list, check sources, compare and export.' },
   } },
   { path: '/arcade', Component: lazy(() => import('./pages/ArcadePage')), meta: {
-    zh: { title: '互动厅 · 三台展教装置', description: '找家挑战、识图挑战与知识问答：三台装置各自成页，题目全部由已核验的馆藏数据生成，答题后可打开百科详情。' },
-    en: { title: 'Interactive Hall · Three Exhibits', description: 'Find-the-home, silhouette and quiz games generated from verified collection fields, each linking back to an encyclopedia detail drawer.' },
+    zh: { title: '互动厅 · 三台展教装置', description: '找家挑战、识图挑战与知识问答：三台装置各自成页，从馆藏记录中出题，答题后可打开百科详情。' },
+    en: { title: 'Interactive Hall · Three Exhibits', description: 'Find-the-home, silhouette and quiz games based on illustrated collection records, each linking back to an encyclopedia detail drawer.' },
   } },
   { path: '/arcade/:game', Component: lazy(() => import('./pages/ArcadeGamePage')), meta: {
-    zh: { title: '展教装置 · 互动厅', description: '互动厅单台装置：一次只玩一台，可随时切换到另外两台，题目只取自已核验字段并可打开百科详情。' },
-    en: { title: 'Exhibit · Interactive Hall', description: 'One interactive exhibit at a time, switchable at any moment; every question comes from verified fields and opens an encyclopedia detail drawer.' },
+    zh: { title: '展教装置 · 互动厅', description: '互动厅单台装置：一次只玩一台，可随时切换到另外两台，答题后可打开百科核对资料。' },
+    en: { title: 'Exhibit · Interactive Hall', description: 'One interactive exhibit at a time, switchable at any moment; open the encyclopedia after answering to check the sources.' },
   } },
   { path: '/dashboard', Component: lazy(() => import('./pages/DashboardPage')), meta: {
     zh: { title: '馆藏数据中枢 · 中国地方畜禽品种数字博物馆', description: '从类别构成、产区密度与保护状态阅读 667 条带图记录，并与 1,186 条全馆藏口径对照。' },

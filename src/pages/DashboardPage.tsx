@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChinaMap } from '@/components/ChinaMap';
 import ChromaGrid from '@/components/effects/ChromaGrid';
-import Galaxy from '@/components/effects/Galaxy';
+import { MotionConfig } from 'motion/react';
+import { AccessibleChartSummary } from '@/components/common/AccessibleChartSummary';
 import MagicBento, { type BentoCard } from '@/components/effects/MagicBento';
 import ScrollFloat from '@/components/effects/ScrollFloat';
 import { categories } from '@/data/catalog';
@@ -205,7 +206,7 @@ export default function DashboardPage() {
 
   const collectionTotal = COLLECTION_SUMMARY.total;
   const fullVisiblePercent = Math.round((COLLECTION_SUMMARY.visibleTotal / collectionTotal) * 1000) / 10;
-  const fullMappedPercent = Math.round((COLLECTION_SUMMARY.mappable / collectionTotal) * 1000) / 10;
+  const knownProvincePercent = Math.round(((collectionTotal - COLLECTION_SUMMARY.unverifiedProvince) / collectionTotal) * 1000) / 10;
   const fullProtectedPercent = Math.round((COLLECTION_SUMMARY.nationalProtectedMatches / collectionTotal) * 1000) / 10;
   const fullEndangeredPercent = Math.round((COLLECTION_SUMMARY.editorialEndangered / collectionTotal) * 1000) / 10;
   const metrics = coverageColors(isDark);
@@ -214,6 +215,7 @@ export default function DashboardPage() {
   const kpiItems = [
     {
       title: String(visibleDigest.total),
+      url: '/encyclopedia',
       subtitle: t('dash.kpiBrowsable'),
       handle: fill(t('dash.kpiBrowsableDetail'), { percent: fullVisiblePercent }),
       borderColor: '#9AD6E2',
@@ -224,6 +226,7 @@ export default function DashboardPage() {
     },
     {
       title: String(visibleDigest.provinces.filter((item) => item.province !== '待核验').length),
+      url: '/explore',
       subtitle: t('dash.kpiProvinces'),
       handle: fill(t('dash.kpiProvincesDetail'), { n: formatNumber(visibleDigest.mappable) }),
       borderColor: '#A9C77E',
@@ -234,6 +237,7 @@ export default function DashboardPage() {
     },
     {
       title: String(protectedCount),
+      url: '/encyclopedia?protected=1',
       subtitle: t('dash.kpiProtected'),
       handle: fill(t('dash.kpiProtectedDetail'), { percent: protectedPercentOfVisible }),
       borderColor: '#EBCA86',
@@ -244,6 +248,7 @@ export default function DashboardPage() {
     },
     {
       title: String(endangeredCount),
+      url: '/encyclopedia?level=濒危',
       subtitle: t('dash.kpiEndangered'),
       handle: fill(t('dash.kpiEndangeredDetail'), { percent: endangeredPercentOfVisible }),
       borderColor: '#F3B18A',
@@ -259,7 +264,7 @@ export default function DashboardPage() {
       icon: <BookOpen className="h-5 w-5" aria-hidden="true" />,
       title: t('dash.ctaEncyclopedia'),
       description: t('dash.ctaEncyclopediaDesc'),
-      to: '/encyclopedia',
+      to: '/encyclopedia?scope=all',
       label: 'OPEN / ENCYCLOPEDIA',
     },
     {
@@ -280,7 +285,7 @@ export default function DashboardPage() {
 
   const coverageRows = [
     { label: t('dash.coverageBrowsable'), value: fullVisiblePercent, color: metrics.green },
-    { label: t('dash.coverageMapped'), value: fullMappedPercent, color: metrics.cyan },
+    { label: t('dash.coverageMapped'), value: knownProvincePercent, color: metrics.cyan },
     { label: t('dash.coverageProtected'), value: fullProtectedPercent, color: metrics.gold },
     { label: t('dash.coverageEndangered'), value: fullEndangeredPercent, color: metrics.orange },
   ];
@@ -289,24 +294,9 @@ export default function DashboardPage() {
   const ringCircumference = 2 * Math.PI * ringRadius;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="relative min-h-full overflow-hidden" style={{ background: stage, color: foreground }}>
-      {/* 顶部天幕：一块固定的深色星场，向下淡出到当前主题的舞台底色。
-          这样看板既与首页的夜空连续，又不会在浅色模式下把整页压黑。 */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[24rem] overflow-hidden">
-        <Galaxy
-          density={1.3}
-          speed={1.1}
-          starSpeed={0.65}
-          hueShift={205}
-          saturation={0.3}
-          glowIntensity={0.34}
-          twinkleIntensity={0.45}
-          rotationSpeed={0.12}
-          mouseInteraction
-        />
-        <div className="absolute inset-0 dashboard-night-fade" />
-      </div>
-
+      <div aria-hidden="true" className="dashboard-night-fade pointer-events-none absolute inset-x-0 top-0 h-[24rem]" />
       <div className="relative mx-auto max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 lg:px-10 lg:pt-9">
         <header className="mb-6 flex flex-col gap-4 border-b border-white/15 pb-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -322,13 +312,13 @@ export default function DashboardPage() {
             </ScrollFloat>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#C9D6CD]">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-2">
+            <Link to="/encyclopedia?scope=all" className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-2 hover:underline">
               <Database className="h-3.5 w-3.5" aria-hidden="true" />
               {fill(t('dash.browsableNote'), {
                 visible: formatNumber(visibleDigest.total),
                 total: formatNumber(collectionTotal),
               })}
-            </span>
+            </Link>
             <Link
               to="/explore"
               className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/20 bg-white/[0.07] px-3 py-2 text-[#F7F2E6] transition-colors hover:border-[#E4C384]"
@@ -349,7 +339,7 @@ export default function DashboardPage() {
           <Panel labelledBy="region-title">
             <SectionHeading id="region-title" eyebrow="01 / Geography" title={t('dash.geography')} />
             {/* 图例移到地图下方：23rem 高的卡片里，浮层会盖住近半张版图 */}
-            <div className="h-[27rem]" role="img" aria-label={t('dash.chartRegion')}>
+            <div className="h-[27rem]" role="region" aria-label={t('dash.chartRegion')}>
               <ChinaMap
                 breeds={visibleBreeds}
                 selectedProvince={dashboardProvince}
@@ -360,8 +350,10 @@ export default function DashboardPage() {
                 showProvinceLabels={false}
                 showCoordinateNote={false}
                 onProvinceClick={setDashboardProvince}
-                onBreedClick={() => undefined}
-                onClusterClick={() => undefined}
+                onBreedClick={breed => navigate(`/explore?breed_id=${encodeURIComponent(breed.id)}`)}
+                onClusterClick={cluster => navigate(`/explore?${new URLSearchParams({
+                  province: cluster.province, breed_id: cluster.members[0].id,
+                })}`)}
                 onClearSelection={() => setDashboardProvince(null)}
               />
             </div>
@@ -369,10 +361,11 @@ export default function DashboardPage() {
 
           <Panel labelledBy="category-title">
             <SectionHeading id="category-title" eyebrow="02 / Composition" title={t('dash.composition')} />
-            <div className="h-[18rem]" role="img" aria-label={t('dash.chartCategory')}>
+            <div className="h-[16rem]" role="img" aria-label={t('dash.chartCategory')}>
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
+                    isAnimationActive={false}
                     data={categoryData}
                     dataKey="value"
                     nameKey="name"
@@ -386,7 +379,7 @@ export default function DashboardPage() {
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip
+                  <Tooltip isAnimationActive={false}
                     contentStyle={tooltipStyle}
                     formatter={(value: unknown, name: unknown) => [
                       `${formatNumber(Number(value ?? 0))} ${t('dash.unitBreeds')}`,
@@ -396,8 +389,8 @@ export default function DashboardPage() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-[-2.2rem] grid grid-cols-2 gap-x-3 gap-y-1.5 pb-2 text-[0.7rem] sm:grid-cols-3">
-              {categoryData.slice(0, 9).map((entry) => (
+            <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1.5 pb-2 text-[0.7rem] sm:grid-cols-3">
+              {categoryData.map((entry) => (
                 <span key={entry.name} className="inline-flex items-center gap-1.5" style={{ color: muted }}>
                   <i className="h-2 w-2 rounded-full" style={{ background: entry.color }} />
                   {categoryLabel(entry.name, language)}
@@ -407,6 +400,8 @@ export default function DashboardPage() {
                 </span>
               ))}
             </div>
+            <AccessibleChartSummary caption={t('dash.chartCategory')} columns={[t('compare.dim.dim'), t('dash.photoCount')]}
+              rows={categoryData.map(entry => [categoryLabel(entry.name, language), entry.value])} />
           </Panel>
         </div>
 
@@ -418,6 +413,7 @@ export default function DashboardPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
+                      isAnimationActive={false}
                       data={endangeredData}
                       dataKey="value"
                       nameKey="name"
@@ -431,7 +427,7 @@ export default function DashboardPage() {
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
-                    <Tooltip
+                    <Tooltip isAnimationActive={false}
                       contentStyle={tooltipStyle}
                       formatter={(value: unknown, name: unknown) => [
                         `${formatNumber(Number(value ?? 0))} ${t('dash.unitRecordsShort')}`,
@@ -463,6 +459,8 @@ export default function DashboardPage() {
                 ))}
               </div>
             </div>
+            <AccessibleChartSummary caption={t('dash.chartRisk')} columns={[t('compare.dim.endangered'), t('dash.photoCount')]}
+              rows={endangeredData.map(entry => [levelLabel(entry.name, language), entry.value])} />
             <div className="mt-4 grid grid-cols-2 gap-2 border-t pt-4" style={{ borderColor: line }}>
               <div>
                 <p className="text-[0.68rem]" style={{ color: muted }}>
@@ -512,7 +510,7 @@ export default function DashboardPage() {
                     axisLine={false}
                     tickLine={false}
                   />
-                  <Tooltip
+                  <Tooltip isAnimationActive={false}
                     cursor={{ fill: 'rgb(255 255 255 / .035)' }}
                     contentStyle={tooltipStyle}
                     formatter={(value: unknown) => [
@@ -520,7 +518,7 @@ export default function DashboardPage() {
                       t('dash.metricScope'),
                     ]}
                   />
-                  <Bar dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={24}>
+                  <Bar isAnimationActive={false} dataKey="value" radius={[0, 6, 6, 0]} maxBarSize={24}>
                     {protectionData.map((entry) => (
                       <Cell key={entry.name} fill={entry.color} />
                     ))}
@@ -528,6 +526,9 @@ export default function DashboardPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <p className="mt-3 text-xs leading-5 text-stage-muted">{t('enc.protectionScope')}</p>
+            <AccessibleChartSummary caption={t('dash.chartProtection')} columns={[t('compare.dim.dim'), t('dash.photoCount')]}
+              rows={protectionData.map(entry => [entry.name, entry.value])} />
           </Panel>
         </div>
 
@@ -560,7 +561,7 @@ export default function DashboardPage() {
                     tickLine={false}
                     width={30}
                   />
-                  <Tooltip
+                  <Tooltip isAnimationActive={false}
                     cursor={{ fill: 'rgb(255 255 255 / .035)' }}
                     contentStyle={tooltipStyle}
                     formatter={(value: unknown) => [
@@ -569,10 +570,12 @@ export default function DashboardPage() {
                     ]}
                     labelFormatter={(label: unknown) => provinceLabel(String(label ?? ''), language)}
                   />
-                  <Bar dataKey="value" fill={metrics.green} radius={[5, 5, 0, 0]} maxBarSize={25} />
+                  <Bar isAnimationActive={false} dataKey="value" fill={metrics.green} radius={[5, 5, 0, 0]} maxBarSize={25} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <AccessibleChartSummary caption={t('dash.chartProvince')} columns={[t('compare.dim.dim'), t('dash.photoCount')]}
+              rows={provinceData.map(entry => [provinceLabel(entry.name, language), entry.value])} />
           </Panel>
 
           <Panel labelledBy="quality-title">
@@ -582,7 +585,7 @@ export default function DashboardPage() {
               <div
                 className="relative mx-auto h-[8.5rem] w-[8.5rem]"
                 role="img"
-                aria-label={`${t('dash.mappedRing')} ${fullMappedPercent}%`}
+                aria-label={`${t('dash.mappedRing')} ${knownProvincePercent}%`}
               >
                 <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true">
                   <circle cx="64" cy="64" r={ringRadius} fill="none" stroke={soft} strokeWidth="11" />
@@ -595,13 +598,13 @@ export default function DashboardPage() {
                     strokeWidth="11"
                     strokeLinecap="round"
                     strokeDasharray={`${ringCircumference} ${ringCircumference}`}
-                    strokeDashoffset={ringCircumference * (1 - fullMappedPercent / 100)}
+                    strokeDashoffset={ringCircumference * (1 - knownProvincePercent / 100)}
                     transform="rotate(-90 64 64)"
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="font-mono text-2xl font-semibold" style={{ color: foreground }}>
-                    {fullMappedPercent}%
+                    {knownProvincePercent}%
                   </span>
                   <span className="mt-0.5 text-[0.7rem]" style={{ color: muted }}>
                     {t('dash.mappedRing')}
@@ -632,7 +635,7 @@ export default function DashboardPage() {
                       <div
                         className="h-full rounded-full"
                         style={{
-                          width: `${Math.max(2, Math.min(100, item.value))}%`,
+                          width: `${Math.max(0, Math.min(100, item.value))}%`,
                           background: item.color,
                         }}
                       />
@@ -648,7 +651,7 @@ export default function DashboardPage() {
           </Panel>
         </div>
 
-        {/* CTA：与首页同一套便当盒交互，跟随站内主题 */}
+        {/* 下一步入口 */}
         <div className="mt-5">
           <MagicBento cards={ctaCards} tone="stage" onNavigate={navigate} particleCount={9} />
         </div>
@@ -656,10 +659,11 @@ export default function DashboardPage() {
         <p className="mt-5 text-[0.68rem]" style={{ color: muted }}>
           {fill(t('dash.scopeNote'), {
             visible: formatNumber(visibleDigest.total),
-            pending: formatNumber(visibleDigest.unverifiedLocation),
+            pending: formatNumber(COLLECTION_SUMMARY.unverifiedProvince),
           })}
         </p>
       </div>
     </div>
+    </MotionConfig>
   );
 }

@@ -43,3 +43,15 @@ test('sortBreedsByRelevance puts name matches before content matches', () => {
   // 排序后名称命中应全部位于全文命中之前
   expect(nameTier).toEqual([...nameTier.filter(Boolean), ...nameTier.filter((v) => !v)]);
 });
+
+test('accepts a complete CSV record ID without broadening partial ID searches', () => {
+  const bee = findBreedById('beifang-honey-bee')!;
+  expect(matchesBreedQuery(bee, ' BEIFANG-HONEY-BEE ')).toBe(true);
+  expect(matchesBreedQuery(bee, 'beifang-hon')).toBe(false);
+});
+
+test('an exact name sorts ahead of a longer name even in reversed source order', () => {
+  const longer = findBreedById('heida-honey-bee')!;
+  const exact = findBreedById('da-honey-bee')!;
+  expect(sortBreedsByRelevance([longer, exact], '大蜜蜂')).toEqual([exact, longer]);
+});

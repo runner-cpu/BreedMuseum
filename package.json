@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc -p tsconfig.check.json --noEmit",
+    "typecheck": "tsc -p tsconfig.check.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "data:audit": "vitest run src/data/__tests__",
@@ -14,10 +14,11 @@
     "lint": "biome lint",
     "docs:sync": "node tasks/sync-data-docs.mjs",
     "docs:check": "node tasks/sync-data-docs.mjs --check",
-    "test:pages": "node --test tasks/__tests__/prepare-pages.node-test.mjs",
+    "test:pages": "node --test tasks/__tests__/check-all.node-test.mjs tasks/__tests__/prepare-pages.node-test.mjs",
     "bundle:check": "node tasks/check-bundle-size.mjs",
     "build:e2e": "vite build --mode e2e --outDir dist-e2e",
     "e2e": "playwright test",
+    "e2e:cross": "playwright test --config playwright.cross.config.ts",
     "check": "node tasks/check-all.mjs",
     "check:all": "node tasks/check-all.mjs --all"
   },

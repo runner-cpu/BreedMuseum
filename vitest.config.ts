@@ -11,6 +11,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,
+    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx,mjs}', 'tasks/__tests__/**/*.{test,spec}.{js,mjs,ts}'],
     // The jsdom suite renders the full museum shell and large breed lists.
     // Four workers keep CI responsive without starving cold lazy-route imports.
     maxWorkers: 4,
